@@ -1,0 +1,13 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<div class="header">
+    <span class="bank"><c:out value="${empty bankName ? 'Harbor Point Bank' : bankName}"/></span> &nbsp;|&nbsp; Core Banking
+    <span style="float:right">
+        <a href="${pageContext.request.contextPath}/dashboard">Dashboard</a>
+        <a href="${pageContext.request.contextPath}/h2-console" target="_blank">DB</a>
+        <form action="${pageContext.request.contextPath}/logout" method="post" style="display:inline">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+            <input type="submit" value="Logout"/>
+        </form>
+    </span>
+</div>

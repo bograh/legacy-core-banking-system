@@ -1,0 +1,15 @@
+body { font-family: Verdana, Arial, sans-serif; font-size: 13px; margin: 0; background: #f4f4f4; color: #222; }
+.header { background: #1a3c6e; color: #fff; padding: 10px 20px; }
+.header a { color: #ffcc00; margin-left: 15px; }
+.header .bank { font-size: 18px; font-weight: bold; }
+.content { padding: 20px; }
+table.grid { border-collapse: collapse; width: 100%; background: #fff; }
+table.grid th { background: #dde4ee; text-align: left; padding: 6px; border: 1px solid #b0b8c4; }
+table.grid td { padding: 5px 6px; border: 1px solid #ccc; }
+table.grid tr:nth-child(even) td { background: #f9f9f9; }
+.amount { text-align: right; font-family: "Courier New", monospace; }
+.negative { color: #b00; }
+.box { background: #fff; border: 1px solid #ccc; padding: 15px; margin-bottom: 15px; }
+.login { width: 320px; margin: 80px auto; }
+.error { color: #b00; }
+.footer { font-size: 11px; color: #777; padding: 10px 20px; }
