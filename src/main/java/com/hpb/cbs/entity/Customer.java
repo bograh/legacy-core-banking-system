@@ -63,6 +63,9 @@ public class Customer implements Serializable {
     }
 
     public String getFullName() {
+        if (lastName == null || lastName.trim().length() == 0) {
+            return firstName;
+        }
         return firstName + " " + lastName;
     }
 
