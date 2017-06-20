@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Legacy XML bean definitions carried over from the WebSphere deployment (2016).
+    Most beans have been migrated to annotations; the remaining ones are referenced
+    in the ops runbook (RB-CBS-007) so they are kept here.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+                           http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+    <!-- Fee schedule (values agreed with Product, 2017 pricing review) -->
+    <bean id="feeSchedule" class="com.hpb.cbs.util.FeeSchedule">
+        <property name="overdraftFee" value="35.00"/>
+        <property name="monthlyMaintenanceFee" value="5.00"/>
+        <property name="freeTransactionsPerMonth" value="20"/>
+    </bean>
+
+    <!--
+    <bean id="statementMailer" class="com.hpb.cbs.service.StatementMailer">
+        <property name="smtpHost" value="mail01.hpb.local"/>
+        <property name="templatePath" value="/opt/cbs/templates/statement.vm"/>
+    </bean>
+    -->
+
+    <!--
+    <bean id="mainframeSync" class="com.hpb.cbs.integration.MainframeSyncJob" init-method="start">
+        <property name="queueName" value="CBS.MF.SYNC.Q"/>
+    </bean>
+    -->
+</beans>

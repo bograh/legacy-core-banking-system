@@ -17,6 +17,7 @@ import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.util.AccountNumberGenerator;
 import com.hpb.cbs.util.Constants;
 import com.hpb.cbs.util.DateUtil;
+import com.hpb.cbs.util.FeeSchedule;
 import com.hpb.cbs.util.MoneyUtil;
 import com.hpb.cbs.utils.SecurityUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -58,6 +59,9 @@ public class AccountService {
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private FeeSchedule feeSchedule;
 
     // ------------------------------------------------------------------ lookups
 
@@ -247,6 +251,9 @@ public class AccountService {
         BigDecimal after = account.getBalance().subtract(withdrawal);
         if (after.signum() >= 0) {
             return BigDecimal.ZERO;
+        }
+        if (feeSchedule != null && feeSchedule.getOverdraftFee() != null) {
+            return feeSchedule.getOverdraftFee();
         }
         return new BigDecimal("35.00");
     }
