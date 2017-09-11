@@ -8,6 +8,8 @@ public class AccountDTO {
     private String accountType;
     private BigDecimal balance;
     private String formattedBalance;
+    private BigDecimal heldAmount;
+    private BigDecimal availableBalance;
     private BigDecimal overdraftLimit;
     private Double interestRate;
     private String currency;
@@ -24,6 +26,10 @@ public class AccountDTO {
     public void setBalance(BigDecimal balance) { this.balance = balance; }
     public String getFormattedBalance() { return formattedBalance; }
     public void setFormattedBalance(String formattedBalance) { this.formattedBalance = formattedBalance; }
+    public BigDecimal getHeldAmount() { return heldAmount; }
+    public void setHeldAmount(BigDecimal heldAmount) { this.heldAmount = heldAmount; }
+    public BigDecimal getAvailableBalance() { return availableBalance; }
+    public void setAvailableBalance(BigDecimal availableBalance) { this.availableBalance = availableBalance; }
     public BigDecimal getOverdraftLimit() { return overdraftLimit; }
     public void setOverdraftLimit(BigDecimal overdraftLimit) { this.overdraftLimit = overdraftLimit; }
     public Double getInterestRate() { return interestRate; }

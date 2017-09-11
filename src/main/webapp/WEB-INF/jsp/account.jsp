@@ -17,6 +17,10 @@
             <tr><td>Type:</td><td>${account.accountType}</td></tr>
             <tr><td>Status:</td><td>${account.status}</td></tr>
             <tr><td>Balance:</td><td><b>${account.formattedBalance}</b> ${account.currency}</td></tr>
+            <c:if test="${account.heldAmount gt 0}">
+                <tr><td>On hold:</td><td class="negative">${account.heldAmount}</td></tr>
+                <tr><td>Available:</td><td>${account.availableBalance}</td></tr>
+            </c:if>
             <c:if test="${account.accountType == 'CURRENT'}">
                 <tr><td>Overdraft limit:</td><td>${account.overdraftLimit}</td></tr>
             </c:if>
