@@ -1,6 +1,7 @@
 package com.hpb.cbs.service;
 
 import com.hpb.cbs.dao.AccountDao;
+import com.hpb.cbs.dao.AccountHoldDao;
 import com.hpb.cbs.dao.CustomerDao;
 import com.hpb.cbs.dao.TransactionDao;
 import com.hpb.cbs.dto.AccountDTO;
@@ -58,6 +59,9 @@ public class AccountService {
     private TransactionDao transactionDao;
 
     @Autowired
+    private AccountHoldDao accountHoldDao;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -99,6 +103,32 @@ public class AccountService {
             result.add(toDTO(a));
         }
         return result;
+    }
+
+    /**
+     * Balance minus active holds. For current accounts the unused overdraft is NOT included.
+     */
+    public BigDecimal getAvailableBalance(Account account) {
+        return account.getBalance().subtract(getHeldAmount(account));
+    }
+
+    public BigDecimal getHeldAmount(Account account) {
+        if (account.getId() == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal held = accountHoldDao.sumActiveHolds(account.getId());
+        return held == null ? BigDecimal.ZERO : held;
+    }
+
+    /**
+     * Available balance plus unused overdraft. What the customer can actually spend.
+     */
+    public BigDecimal getSpendingPower(Account account) {
+        BigDecimal power = getAvailableBalance(account);
+        if (account.getAccountType() == AccountType.CURRENT && account.getOverdraftLimit() != null) {
+            power = power.add(account.getOverdraftLimit());
+        }
+        return power;
     }
 
     // -------------------------------------------------------------- lifecycle
@@ -263,6 +293,8 @@ public class AccountService {
         dto.setAccountNumber(a.getAccountNumber());
         dto.setAccountType(a.getAccountType().name());
         dto.setBalance(a.getBalance());
+        dto.setHeldAmount(getHeldAmount(a));
+        dto.setAvailableBalance(getAvailableBalance(a));
         dto.setFormattedBalance(MoneyUtil.format(a.getBalance()));
         dto.setOverdraftLimit(a.getOverdraftLimit());
         dto.setInterestRate(a.getInterestRate());

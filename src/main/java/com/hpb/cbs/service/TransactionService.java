@@ -87,12 +87,13 @@ public class TransactionService {
         }
 
         BigDecimal newBalance = account.getBalance().subtract(amount);
-        if (account.getAccountType() == AccountType.SAVINGS && newBalance.signum() < 0) {
+        BigDecimal newAvailable = newBalance.subtract(accountService.getHeldAmount(account));
+        if (account.getAccountType() == AccountType.SAVINGS && newAvailable.signum() < 0) {
             throw new InsufficientFundsException(account.getAccountNumber());
         }
         BigDecimal floor = account.getOverdraftLimit() == null
                 ? BigDecimal.ZERO : account.getOverdraftLimit().negate();
-        if (newBalance.compareTo(floor) < 0) {
+        if (newAvailable.compareTo(floor) < 0) {
             throw new InsufficientFundsException(account.getAccountNumber());
         }
 
