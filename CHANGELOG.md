@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.4.0 (2018-01-15)
+- Monthly interest posting for savings accounts.
+
 ## 2.1.0 (2017-09-18)
 - Account holds for garnishee orders and manual branch holds (CBS-530).
 
