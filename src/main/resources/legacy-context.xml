@@ -16,6 +16,9 @@
         <property name="freeTransactionsPerMonth" value="20"/>
     </bean>
 
+    <!-- Batch jobs (ported from quartz-jobs.xml, CBS-1020) -->
+    <bean id="monthEndInterestJob" class="com.hpb.cbs.batch.InterestScheduler"/>
+
     <!--
     <bean id="statementMailer" class="com.hpb.cbs.service.StatementMailer">
         <property name="smtpHost" value="mail01.hpb.local"/>
