@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0 (2018-11-19)
+- Moved from WebSphere to Spring Boot 1.5 (CBS-1020); Quartz replaced with `@Scheduled`.
+- PDF statements (iText) removed.
+
 ## 2.4.0 (2018-01-15)
 - Monthly interest posting for savings accounts.
 
