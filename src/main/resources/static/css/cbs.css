@@ -13,3 +13,7 @@ table.grid tr:nth-child(even) td { background: #f9f9f9; }
 .login { width: 320px; margin: 80px auto; }
 .error { color: #b00; }
 .footer { font-size: 11px; color: #777; padding: 10px 20px; }
+.row { display: flex; flex-wrap: wrap; gap: 15px; }
+.col { flex: 1; min-width: 260px; }
+.ok { border-color: #6a6; color: #262; }
+.hint { font-size: 11px; color: #666; }

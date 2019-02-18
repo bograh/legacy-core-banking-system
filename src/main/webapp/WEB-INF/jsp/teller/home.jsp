@@ -1,0 +1,58 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HPB Core Banking - Teller</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/cbs.css"/>
+</head>
+<body>
+<%@ include file="../common/header.jspf" %>
+<div class="content">
+    <h2>Teller workstation</h2>
+    <%@ include file="../common/messages.jspf" %>
+
+    <div class="row">
+        <div class="box col">
+            <h3>Cash deposit</h3>
+            <form method="post" action="${pageContext.request.contextPath}/teller/deposit">
+                <table>
+                    <tr><td>Account</td><td><input name="accountNumber" size="12" required/></td></tr>
+                    <tr><td>Amount</td><td><input name="amount" size="10" required/></td></tr>
+                    <tr><td>Remarks</td><td><input name="remarks" size="30"/></td></tr>
+                </table>
+                <input type="hidden" name="channel" value="BRANCH"/>
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                <input type="submit" value="Deposit"/>
+            </form>
+        </div>
+        <div class="box col">
+            <h3>Cash withdrawal</h3>
+            <form method="post" action="${pageContext.request.contextPath}/teller/withdraw">
+                <table>
+                    <tr><td>Account</td><td><input name="accountNumber" size="12" required/></td></tr>
+                    <tr><td>Amount</td><td><input name="amount" size="10" required/></td></tr>
+                    <tr><td>Remarks</td><td><input name="remarks" size="30"/></td></tr>
+                </table>
+                <input type="hidden" name="channel" value="BRANCH"/>
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                <input type="submit" value="Withdraw"/>
+            </form>
+        </div>
+        <div class="box col">
+            <h3>Transfer</h3>
+            <form method="post" action="${pageContext.request.contextPath}/teller/transfer">
+                <table>
+                    <tr><td>From</td><td><input name="fromAccount" size="12" required/></td></tr>
+                    <tr><td>To</td><td><input name="toAccount" size="12" required/></td></tr>
+                    <tr><td>Amount</td><td><input name="amount" size="10" required/></td></tr>
+                    <tr><td>Remarks</td><td><input name="remarks" size="30"/></td></tr>
+                </table>
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                <input type="submit" value="Transfer"/>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

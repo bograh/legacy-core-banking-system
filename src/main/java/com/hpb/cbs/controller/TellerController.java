@@ -1,0 +1,137 @@
+package com.hpb.cbs.controller;
+
+import com.hpb.cbs.dto.CustomerDto;
+import com.hpb.cbs.dto.OpenAccountRequest;
+import com.hpb.cbs.dto.TransactionRequest;
+import com.hpb.cbs.dto.TransferRequest;
+import com.hpb.cbs.entity.Account;
+import com.hpb.cbs.entity.AccountTransaction;
+import com.hpb.cbs.entity.Customer;
+import com.hpb.cbs.exception.BankingException;
+import com.hpb.cbs.service.AccountService;
+import com.hpb.cbs.service.TransactionService;
+import com.hpb.cbs.service.TransferService;
+import com.hpb.cbs.utils.SecurityUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.math.BigDecimal;
+
+/**
+ * Branch teller screens (replaced the Swing teller client, CBS-1402).
+ *
+ * @author rkumar
+ * @since 3.1
+ */
+@Controller
+@RequestMapping("/teller")
+public class TellerController {
+
+    @Autowired
+    private TransactionService transactionService;
+
+    @Autowired
+    private TransferService transferService;
+
+    @Autowired
+    private AccountService accountService;
+
+    @Value("${cbs.bank.name:Harbor Point Bank}")
+    private String bankName;
+
+    @ModelAttribute
+    public void common(Model model) {
+        model.addAttribute("bankName", bankName);
+        model.addAttribute("username", SecurityUtils.currentUsername());
+    }
+
+    @GetMapping
+    public String home(Model model) {
+        return "teller/home";
+    }
+
+    @PostMapping("/deposit")
+    public String deposit(@ModelAttribute TransactionRequest request, RedirectAttributes ra) {
+        try {
+            AccountTransaction t = transactionService.deposit(request);
+            ra.addFlashAttribute("message", "Deposited " + t.getAmount() + " to " + request.getAccountNumber()
+                    + " (ref " + t.getReference() + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller";
+    }
+
+    @PostMapping("/withdraw")
+    public String withdraw(@ModelAttribute TransactionRequest request, RedirectAttributes ra) {
+        try {
+            AccountTransaction t = transactionService.withdraw(request);
+            ra.addFlashAttribute("message", "Withdrew " + t.getAmount() + " from " + request.getAccountNumber()
+                    + " (ref " + t.getReference() + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Transaction could not be completed. Please retry.");
+        }
+        return "redirect:/teller";
+    }
+
+    @PostMapping("/transfer")
+    public String transfer(@ModelAttribute TransferRequest request, RedirectAttributes ra) {
+        try {
+            String ref = transferService.transfer(request);
+            ra.addFlashAttribute("message", "Transfer completed (ref " + ref + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller";
+    }
+
+    // ---------------------------------------------------------------- customers
+
+    @GetMapping("/customers")
+    public String customers(@RequestParam(required = false) String q, Model model) {
+        model.addAttribute("q", q);
+        model.addAttribute("customers", accountService.searchCustomers(q));
+        return "teller/customers";
+    }
+
+    @GetMapping("/customers/new")
+    public String newCustomer() {
+        return "teller/onboard";
+    }
+
+    @PostMapping("/customers")
+    public String createCustomer(@ModelAttribute CustomerDto dto,
+                                 @RequestParam(required = false) String accountType,
+                                 @RequestParam(required = false) BigDecimal initialDeposit,
+                                 RedirectAttributes ra) {
+        try {
+            Customer c = accountService.createCustomer(dto);
+            String msg = "Customer " + c.getCustomerNumber() + " created";
+            if (StringUtils.isNotBlank(accountType)) {
+                OpenAccountRequest oar = new OpenAccountRequest();
+                oar.setCustomerId(c.getId());
+                oar.setAccountType(accountType);
+                oar.setInitialDeposit(initialDeposit);
+                Account a = accountService.openAccount(oar);
+                msg += ", account " + a.getAccountNumber() + " opened";
+            }
+            ra.addFlashAttribute("message", msg);
+            return "redirect:/teller/customers?q=" + c.getCustomerNumber();
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+            return "redirect:/teller/customers/new";
+        }
+    }
+}
