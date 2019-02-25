@@ -237,6 +237,22 @@ public class AccountService {
         return customerDao.findById(id).orElseThrow(() -> new BankingException("Customer not found: " + id));
     }
 
+    public List<CustomerDto> searchCustomers(String q) {
+        List<CustomerDto> list = new ArrayList<CustomerDto>();
+        if (StringUtils.isBlank(q)) {
+            return list;
+        }
+        String term = q.trim();
+        for (Customer c : customerDao.findAll()) {
+            if (StringUtils.containsIgnoreCase(c.getFullName(), term)
+                    || StringUtils.equalsIgnoreCase(c.getCustomerNumber(), term)
+                    || StringUtils.containsIgnoreCase(c.getEmail(), term)) {
+                list.add(CustomerDto.fromEntity(c));
+            }
+        }
+        return list;
+    }
+
     public Customer findCustomerByUsername(String username) {
         return customerDao.findByUsername(username);
     }
