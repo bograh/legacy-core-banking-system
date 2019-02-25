@@ -12,7 +12,7 @@
 
     <groupId>com.hpb</groupId>
     <artifactId>core-banking</artifactId>
-    <version>3.0.1-SNAPSHOT</version>
+    <version>3.1.0</version>
     <packaging>war</packaging>
     <name>HPB Core Banking System</name>
     <description>Harbor Point Bank - Core Banking (CBS)</description>

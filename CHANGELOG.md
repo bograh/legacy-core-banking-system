@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0 (2019-02-25)
+- Teller screens (deposit, withdrawal, transfer) and customer onboarding (CBS-1402). Replaces the
+  Swing teller client.
+
 ## 3.0.0 (2018-11-19)
 - Moved from WebSphere to Spring Boot 1.5 (CBS-1020); Quartz replaced with `@Scheduled`.
 - PDF statements (iText) removed.
