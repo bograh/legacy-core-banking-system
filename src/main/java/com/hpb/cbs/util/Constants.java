@@ -23,8 +23,8 @@ public class Constants {
 
     public static final String SYSTEM_USER = "system";
 
-    public static final String MAINFRAME_HOST = "mf01.hpb.local";
-    public static final int MAINFRAME_PORT = 3270;
+    // public static final String MAINFRAME_HOST = "mf01.hpb.local";
+    // public static final int MAINFRAME_PORT = 3270;
 
     private Constants() {
     }
