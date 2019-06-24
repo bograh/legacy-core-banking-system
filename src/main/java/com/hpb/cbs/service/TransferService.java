@@ -118,6 +118,7 @@ public class TransferService {
         t.setReference(ref);
         t.setCreatedAt(when);
         t.setDescription(description.length() > 140 ? description.substring(0, 140) : description);
+        t.setCounterpartyAccountNumber(counterparty);
         t.setCreatedBy(SecurityUtils.currentUsername());
         t.setChannel(Constants.CHANNEL_API);
         return t;

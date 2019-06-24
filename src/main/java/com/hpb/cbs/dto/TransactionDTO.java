@@ -26,6 +26,7 @@ public class TransactionDTO {
         d.amount = t.getAmount();
         d.balanceAfter = t.getBalanceAfter();
         d.description = t.getDescription();
+        d.counterpartyAccount = t.getCounterpartyAccountNumber();
         d.channel = t.getChannel();
         d.date = t.getCreatedAt();
         return d;
