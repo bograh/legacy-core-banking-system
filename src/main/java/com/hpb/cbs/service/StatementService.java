@@ -74,6 +74,14 @@ public class StatementService {
                 line.setDebit(t.getAmount());
                 debits = debits.add(t.getAmount());
             }
+            if (t.getCounterpartyAccountNumber() != null) {
+                Account other = accountDao.findByAccountNumber(t.getCounterpartyAccountNumber());
+                if (other != null && other.getCustomer() != null) {
+                    line.setCounterparty(other.getAccountNumber() + " " + other.getCustomer().getFullName());
+                } else {
+                    line.setCounterparty(t.getCounterpartyAccountNumber());
+                }
+            }
             stmt.getLines().add(line);
         }
 
