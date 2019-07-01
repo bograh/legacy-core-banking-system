@@ -50,6 +50,10 @@ public class AccountTransaction {
     @Column(length = 40)
     private String reference;
 
+    /** denormalised in 3.2 so statements don't need a self-join (CBS-1311) */
+    @Column(length = 20)
+    private String counterpartyAccountNumber;
+
     @Temporal(TemporalType.TIMESTAMP)
     @Column(nullable = false)
     private Date createdAt;
@@ -74,6 +78,8 @@ public class AccountTransaction {
     public void setDescription(String description) { this.description = description; }
     public String getReference() { return reference; }
     public void setReference(String reference) { this.reference = reference; }
+    public String getCounterpartyAccountNumber() { return counterpartyAccountNumber; }
+    public void setCounterpartyAccountNumber(String counterpartyAccountNumber) { this.counterpartyAccountNumber = counterpartyAccountNumber; }
     public Date getCreatedAt() { return createdAt; }
     public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
     public String getCreatedBy() { return createdBy; }
