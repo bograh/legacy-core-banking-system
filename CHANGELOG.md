@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.0 (2019-07-08)
+- Counterparty account number stored on transfer entries (CBS-1311).
+- Audit log table (CBS-1544).
+
 ## 3.1.0 (2019-02-25)
 - Teller screens (deposit, withdrawal, transfer) and customer onboarding (CBS-1402). Replaces the
   Swing teller client.
