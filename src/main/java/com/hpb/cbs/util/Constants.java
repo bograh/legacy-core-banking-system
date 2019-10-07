@@ -17,6 +17,10 @@ public class Constants {
 
     public static final int DAYS_IN_YEAR = 365;
 
+    // term deposits (rate card approved by ALCO, Sept 2019)
+    public static final BigDecimal TD_MINIMUM = new BigDecimal("1000.00");
+    public static final BigDecimal TD_EARLY_BREAK_PENALTY_RATE = new BigDecimal("0.0100");
+
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";
     public static final String CHANNEL_BATCH = "BATCH";
