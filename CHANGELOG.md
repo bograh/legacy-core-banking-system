@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.3.0 (2019-10-14)
+- Fixed term deposits with maturity processing and early-break penalty (CBS-1610).
+
 ## 3.2.0 (2019-07-08)
 - Counterparty account number stored on transfer entries (CBS-1311).
 - Audit log table (CBS-1544).
