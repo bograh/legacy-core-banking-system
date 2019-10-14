@@ -6,7 +6,9 @@ public enum TransactionType {
     TRANSFER_IN(true),
     TRANSFER_OUT(false),
     INTEREST(true),
-    FEE(false);
+    FEE(false),
+    TD_OPEN(false),
+    TD_PAYOUT(true);
 
     private final boolean credit;
 
