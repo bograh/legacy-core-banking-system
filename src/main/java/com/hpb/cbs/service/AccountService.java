@@ -131,6 +131,17 @@ public class AccountService {
         return power;
     }
 
+    /**
+     * Customers may only see their own accounts; staff may see everything.
+     */
+    public boolean canAccess(Account account) {
+        if (SecurityUtils.isStaff()) {
+            return true;
+        }
+        Customer owner = account.getCustomer();
+        return owner != null && StringUtils.equals(owner.getUsername(), SecurityUtils.currentUsername());
+    }
+
     // -------------------------------------------------------------- lifecycle
 
     @Transactional
