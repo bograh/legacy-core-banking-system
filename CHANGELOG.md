@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.0 (2020-02-10)
+- Spring Boot 2.3 upgrade (from 1.5).
+- Account and customer REST API under `/api`.
+
 ## 3.3.0 (2019-10-14)
 - Fixed term deposits with maturity processing and early-break penalty (CBS-1610).
 
