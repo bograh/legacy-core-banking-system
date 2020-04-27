@@ -1,5 +1,6 @@
 package com.hpb.cbs.utils;
 
+import com.hpb.cbs.entity.Customer;
 import com.hpb.cbs.util.Constants;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -32,4 +33,14 @@ public class SecurityUtils {
         return hasRole("TELLER") || hasRole("ADMIN");
     }
 
+    /**
+     * Staff may act on any customer; customers only on themselves.
+     */
+    public static boolean canActFor(Customer customer) {
+        if (isStaff()) {
+            return true;
+        }
+        return customer != null && customer.getUsername() != null
+                && customer.getUsername().equals(currentUsername());
+    }
 }
