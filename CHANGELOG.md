@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.1.0 (2020-05-04)
+- Instalment loans with amortisation schedule, repayments and arrears (CBS-1755). Launched with the
+  SME relief product.
+
 ## 4.0.0 (2020-02-10)
 - Spring Boot 2.3 upgrade (from 1.5).
 - Account and customer REST API under `/api`.
