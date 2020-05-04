@@ -8,7 +8,9 @@ public enum TransactionType {
     INTEREST(true),
     FEE(false),
     TD_OPEN(false),
-    TD_PAYOUT(true);
+    TD_PAYOUT(true),
+    LOAN_DISBURSEMENT(true),
+    LOAN_REPAYMENT(false);
 
     private final boolean credit;
 
