@@ -4,5 +4,7 @@ target/
 .classpath
 .project
 .settings/
+*.log
+logs/
 *.db
 .DS_Store
