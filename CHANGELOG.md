@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.0 (2020-10-01)
+- Email notifications switched off; notification microservice consumes the audit table.
+- Scheduling pool configuration.
+
 ## 4.1.0 (2020-05-04)
 - Instalment loans with amortisation schedule, repayments and arrears (CBS-1755). Launched with the
   SME relief product.
