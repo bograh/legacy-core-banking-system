@@ -2,6 +2,13 @@ package com.hpb.cbs.controller;
 
 import com.hpb.cbs.dto.AccountDTO;
 import com.hpb.cbs.dto.StatementDTO;
+import com.hpb.cbs.dto.Views;
+import com.hpb.cbs.entity.Card;
+import com.hpb.cbs.entity.Loan;
+import com.hpb.cbs.entity.TermDeposit;
+import com.hpb.cbs.service.CardService;
+import com.hpb.cbs.service.LoanService;
+import com.hpb.cbs.service.TermDepositService;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.AuditService;
@@ -19,8 +26,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * JSP back-office / customer pages.
@@ -40,6 +49,15 @@ public class WebController {
     @Autowired
     private InterestService interestService;
 
+    @Autowired
+    private LoanService loanService;
+
+    @Autowired
+    private TermDepositService termDepositService;
+
+    @Autowired
+    private CardService cardService;
+
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
 
@@ -52,6 +70,24 @@ public class WebController {
         model.addAttribute("username", SecurityUtils.currentUsername());
         model.addAttribute("staff", SecurityUtils.isStaff());
         model.addAttribute("bankName", bankName);
+        if (!SecurityUtils.isStaff()) {
+            String user = SecurityUtils.currentUsername();
+            List<Map<String, Object>> loans = new ArrayList<Map<String, Object>>();
+            for (Loan l : loanService.loansForUser(user)) {
+                loans.add(Views.loan(l));
+            }
+            List<Map<String, Object>> tds = new ArrayList<Map<String, Object>>();
+            for (TermDeposit td : termDepositService.forUser(user)) {
+                tds.add(Views.termDeposit(td));
+            }
+            List<Map<String, Object>> cards = new ArrayList<Map<String, Object>>();
+            for (Card c : cardService.forUser(user)) {
+                cards.add(Views.card(c));
+            }
+            model.addAttribute("loans", loans);
+            model.addAttribute("termDeposits", tds);
+            model.addAttribute("cards", cards);
+        }
         return "dashboard";
     }
 
