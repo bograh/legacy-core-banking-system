@@ -38,6 +38,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .and()
                 .withUser("atlasops").password("{noop}password").roles("CUSTOMER")
                 .and()
+                .withUser("cardnet").password("{noop}cardnet123").roles("NETWORK")
+                .and()
                 .withUser("batch").password("{noop}batch").roles("BATCH");
     }
 
@@ -56,6 +58,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers("/api/transactions/deposit", "/api/transactions/withdraw").hasAnyRole("TELLER", "ADMIN")
                 .antMatchers("/teller/**").hasAnyRole("TELLER", "ADMIN")
                 .antMatchers("/api/holds/**").hasAnyRole("TELLER", "ADMIN")
+                .antMatchers("/api/network/**").hasRole("NETWORK")
                 .antMatchers("/api/**").authenticated()
                 .anyRequest().authenticated()
                 .and()

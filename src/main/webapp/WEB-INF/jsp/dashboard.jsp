@@ -32,6 +32,44 @@
             </c:if>
         </table>
     </div>
+
+    <c:if test="${not staff}">
+        <div class="box">
+            <h3>Loans</h3>
+            <table class="grid">
+                <tr><th>Loan</th><th>Product</th><th class="amount">Principal</th><th class="amount">Instalment</th>
+                    <th class="amount">Outstanding</th><th>Status</th></tr>
+                <c:forEach items="${loans}" var="l">
+                    <tr><td>${l.loanNumber}</td><td>${l.product}</td><td class="amount">${l.principal}</td>
+                        <td class="amount">${l.monthlyInstallment}</td><td class="amount">${l.outstandingPrincipal}</td>
+                        <td>${l.status}</td></tr>
+                </c:forEach>
+                <c:if test="${empty loans}"><tr><td colspan="6">No loans.</td></tr></c:if>
+            </table>
+        </div>
+        <div class="box">
+            <h3>Term deposits</h3>
+            <table class="grid">
+                <tr><th>Deposit</th><th class="amount">Principal</th><th>Rate</th><th>Term</th><th>Matures</th><th>Status</th></tr>
+                <c:forEach items="${termDeposits}" var="td">
+                    <tr><td>${td.depositNumber}</td><td class="amount">${td.principal}</td><td>${td.annualRate}</td>
+                        <td>${td.termMonths}m</td><td>${td.maturityDate}</td><td>${td.status}</td></tr>
+                </c:forEach>
+                <c:if test="${empty termDeposits}"><tr><td colspan="6">No term deposits.</td></tr></c:if>
+            </table>
+        </div>
+        <div class="box">
+            <h3>Cards</h3>
+            <table class="grid">
+                <tr><th>Card</th><th>Account</th><th>Expiry</th><th class="amount">Daily limit</th><th>Status</th></tr>
+                <c:forEach items="${cards}" var="c">
+                    <tr><td>${c.maskedNumber}</td><td>${c.accountNumber}</td><td>${c.expiry}</td>
+                        <td class="amount">${c.dailyLimit}</td><td>${c.status}</td></tr>
+                </c:forEach>
+                <c:if test="${empty cards}"><tr><td colspan="5">No cards.</td></tr></c:if>
+            </table>
+        </div>
+    </c:if>
 </div>
 <div class="footer">CBS v4.7 &middot; for internal use only</div>
 </body>

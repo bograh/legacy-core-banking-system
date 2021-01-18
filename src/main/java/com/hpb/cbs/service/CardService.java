@@ -1,0 +1,219 @@
+package com.hpb.cbs.service;
+
+import com.hpb.cbs.dao.AccountDao;
+import com.hpb.cbs.dao.CardDao;
+import com.hpb.cbs.dao.CardTransactionDao;
+import com.hpb.cbs.dao.TransactionDao;
+import com.hpb.cbs.dto.CardAuthRequest;
+import com.hpb.cbs.dto.CardAuthResponse;
+import com.hpb.cbs.entity.Account;
+import com.hpb.cbs.entity.AccountTransaction;
+import com.hpb.cbs.entity.Card;
+import com.hpb.cbs.entity.CardTransaction;
+import com.hpb.cbs.entity.TransactionType;
+import com.hpb.cbs.exception.BankingException;
+import com.hpb.cbs.util.Constants;
+import com.hpb.cbs.util.DateUtil;
+import com.hpb.cbs.util.LedgerUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+
+/**
+ * Debit card lifecycle and authorisation.
+ *
+ * @author dlee
+ * @since 4.3.2 (CBS-1820)
+ */
+@Service
+public class CardService {
+
+    private static final Logger log = LoggerFactory.getLogger(CardService.class);
+
+    private static final String EXPIRY_FORMAT = "MM/yy";
+    private static final BigDecimal DEFAULT_DAILY_LIMIT = new BigDecimal("1000.00");
+
+    @Autowired
+    private CardDao cardDao;
+
+    @Autowired
+    private CardTransactionDao cardTransactionDao;
+
+    @Autowired
+    private AccountDao accountDao;
+
+    @Autowired
+    private TransactionDao transactionDao;
+
+    @Autowired
+    private AccountService accountService;
+
+    @Autowired
+    private AuditService auditService;
+
+    @Transactional
+    public Card issue(String accountNumber) {
+        Account account = accountService.getActiveAccount(accountNumber);
+        Card card = new Card();
+        card.setCardNumber("4" + LedgerUtil.randomDigits(15));
+        card.setAccount(account);
+        card.setCardholderName(account.getCustomer().getFullName().toUpperCase());
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.YEAR, 3);
+        card.setExpiry(new SimpleDateFormat(EXPIRY_FORMAT).format(cal.getTime()));
+        card.setDailyLimit(DEFAULT_DAILY_LIMIT);
+        card.setStatus(Card.STATUS_INACTIVE);
+        card.setIssuedDate(new Date());
+        card = cardDao.save(card);
+        auditService.log("CARD_ISSUED", "CARD", card.getId(), card.getMaskedNumber() + " on " + accountNumber);
+        return card;
+    }
+
+    @Transactional
+    public Card activate(String cardNumber) {
+        Card card = find(cardNumber);
+        if (!Card.STATUS_INACTIVE.equals(card.getStatus())) {
+            throw new BankingException("Card cannot be activated from status " + card.getStatus());
+        }
+        card.setStatus(Card.STATUS_ACTIVE);
+        auditService.log("CARD_ACTIVATED", "CARD", card.getId(), card.getMaskedNumber());
+        return cardDao.save(card);
+    }
+
+    @Transactional
+    public Card block(String cardNumber, String reason) {
+        Card card = find(cardNumber);
+        card.setStatus(Card.STATUS_BLOCKED);
+        card.setBlockReason(reason == null ? "Blocked" : reason);
+        auditService.log("CARD_BLOCKED", "CARD", card.getId(), card.getMaskedNumber() + " " + reason);
+        return cardDao.save(card);
+    }
+
+    @Transactional
+    public Card unblock(String cardNumber) {
+        Card card = find(cardNumber);
+        if (!Card.STATUS_BLOCKED.equals(card.getStatus())) {
+            throw new BankingException("Card is not blocked");
+        }
+        card.setStatus(Card.STATUS_ACTIVE);
+        card.setBlockReason(null);
+        auditService.log("CARD_UNBLOCKED", "CARD", card.getId(), card.getMaskedNumber());
+        return cardDao.save(card);
+    }
+
+    @Transactional
+    public Card changeDailyLimit(String cardNumber, BigDecimal limit) {
+        if (limit == null || limit.signum() <= 0 || limit.compareTo(new BigDecimal("5000")) > 0) {
+            throw new BankingException("Daily limit must be between 0 and 5000");
+        }
+        Card card = find(cardNumber);
+        card.setDailyLimit(limit.setScale(2, RoundingMode.HALF_UP));
+        auditService.log("CARD_LIMIT", "CARD", card.getId(), card.getMaskedNumber() + " limit " + limit);
+        return cardDao.save(card);
+    }
+
+    @Transactional
+    public CardAuthResponse authorize(CardAuthRequest req) {
+        Card card = req.getCardNumber() == null ? null : cardDao.findByCardNumber(req.getCardNumber());
+        if (card == null) {
+            return new CardAuthResponse(false, CardAuthResponse.INVALID_CARD, "Invalid card", null);
+        }
+        String code = null;
+        String message = null;
+        BigDecimal amount = req.getAmount() == null ? BigDecimal.ZERO : req.getAmount().setScale(2, RoundingMode.HALF_UP);
+        Account account = card.getAccount();
+
+        if (!Card.STATUS_ACTIVE.equals(card.getStatus())) {
+            code = CardAuthResponse.RESTRICTED_CARD;
+            message = "Card not active";
+        } else if (isExpired(card)) {
+            code = CardAuthResponse.EXPIRED_CARD;
+            message = "Expired card";
+        } else if (amount.signum() <= 0) {
+            code = CardAuthResponse.INVALID_AMOUNT;
+            message = "Invalid amount";
+        } else if (spentToday(card).add(amount).compareTo(card.getDailyLimit()) > 0) {
+            code = CardAuthResponse.LIMIT_EXCEEDED;
+            message = "Daily limit exceeded";
+        } else if (!account.isActive()) {
+            code = CardAuthResponse.RESTRICTED_CARD;
+            message = "Account not active";
+        } else if (accountService.getSpendingPower(account).compareTo(amount) < 0) {
+            code = CardAuthResponse.INSUFFICIENT_FUNDS;
+            message = "Insufficient funds";
+        }
+
+        CardTransaction ct = new CardTransaction();
+        ct.setCard(card);
+        ct.setAmount(amount);
+        ct.setMerchant(req.getMerchant());
+        ct.setChannel("ATM".equalsIgnoreCase(req.getChannel()) ? "ATM" : "POS");
+        ct.setCreatedAt(new Date());
+
+        if (code != null) {
+            ct.setResult("DECLINED");
+            ct.setDeclineReason(message);
+            cardTransactionDao.save(ct);
+            log.info("Card {} declined ({}): {}", card.getMaskedNumber(), code, message);
+            return new CardAuthResponse(false, code, message, null);
+        }
+
+        account.setBalance(account.getBalance().subtract(amount));
+        accountDao.save(account);
+        String description = ("ATM".equals(ct.getChannel()) ? "ATM withdrawal - " : "Card purchase - ")
+                + (req.getMerchant() == null ? "" : req.getMerchant());
+        AccountTransaction txn = transactionDao.save(LedgerUtil.newEntry(account, TransactionType.CARD, amount,
+                description, Constants.CHANNEL_API));
+
+        String authCode = LedgerUtil.randomDigits(6);
+        ct.setResult("APPROVED");
+        ct.setLedgerReference(txn.getReference());
+        cardTransactionDao.save(ct);
+        return new CardAuthResponse(true, CardAuthResponse.APPROVED, "Approved", authCode);
+    }
+
+    private BigDecimal spentToday(Card card) {
+        BigDecimal spent = cardTransactionDao.sumApprovedSince(card.getId(), DateUtil.startOfDay(new Date()));
+        return spent == null ? BigDecimal.ZERO : spent;
+    }
+
+    private boolean isExpired(Card card) {
+        try {
+            Date expiry = new SimpleDateFormat(EXPIRY_FORMAT).parse(card.getExpiry());
+            return expiry.before(new Date());
+        } catch (ParseException e) {
+            log.warn("Unparseable expiry on card {}", card.getMaskedNumber());
+            return true;
+        }
+    }
+
+    public Card find(String cardNumber) {
+        Card card = cardDao.findByCardNumber(cardNumber);
+        if (card == null) {
+            throw new BankingException("Card not found");
+        }
+        return card;
+    }
+
+    public List<Card> forUser(String username) {
+        return cardDao.findByAccountCustomerUsername(username);
+    }
+
+    public List<Card> all() {
+        return cardDao.findAll();
+    }
+
+    public List<CardTransaction> recentTransactions(Card card) {
+        return cardTransactionDao.findTop50ByCardIdOrderByCreatedAtDesc(card.getId());
+    }
+}
