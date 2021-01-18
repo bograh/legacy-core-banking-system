@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.3.2 (2021-01-18)
+- Debit cards: issue, activate, block, daily limits, card network authorisation endpoint (CBS-1820).
+
 ## 4.3.0 (2020-10-01)
 - Email notifications switched off; notification microservice consumes the audit table.
 - Scheduling pool configuration.
