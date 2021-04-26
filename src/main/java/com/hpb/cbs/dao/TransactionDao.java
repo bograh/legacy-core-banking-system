@@ -23,6 +23,8 @@ public interface TransactionDao extends JpaRepository<AccountTransaction, Long> 
 
     List<AccountTransaction> findByAccountIdAndCreatedAtBetweenOrderByCreatedAtAsc(Long accountId, Date from, Date to);
 
+    long countByAccountIdAndCreatedAtBetweenAndChannelIn(Long accountId, Date from, Date to, List<String> channels);
+
     @Query("select coalesce(sum(t.amount), 0) from AccountTransaction t where t.account.id = :accountId and t.txnType = com.hpb.cbs.entity.TransactionType.FEE and t.createdAt >= :since")
     BigDecimal sumFeesSince(@Param("accountId") Long accountId, @Param("since") Date since);
 }
