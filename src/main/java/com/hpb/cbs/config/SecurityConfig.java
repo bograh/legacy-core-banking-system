@@ -54,6 +54,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .and()
             .authorizeRequests()
                 .antMatchers("/login", "/css/**", "/h2-console/**").permitAll()
+                .antMatchers("/api/admin/*").hasRole("ADMIN")
+                .antMatchers("/admin/**").hasRole("ADMIN")
                 .antMatchers("/api/customers/**").hasAnyRole("TELLER", "ADMIN")
                 .antMatchers("/api/transactions/deposit", "/api/transactions/withdraw").hasAnyRole("TELLER", "ADMIN")
                 .antMatchers("/teller/**").hasAnyRole("TELLER", "ADMIN")
