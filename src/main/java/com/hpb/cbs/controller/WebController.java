@@ -119,4 +119,12 @@ public class WebController {
         model.addAttribute("bankName", bankName);
         return "statement";
     }
+
+    @GetMapping("/admin/audit")
+    public String audit(Model model) {
+        model.addAttribute("entries", auditService.recent());
+        model.addAttribute("runs", interestService.recentRuns());
+        model.addAttribute("bankName", bankName);
+        return "admin/audit";
+    }
 }

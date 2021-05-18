@@ -8,6 +8,9 @@
             <a href="${pageContext.request.contextPath}/teller">Teller</a>
             <a href="${pageContext.request.contextPath}/teller/customers">Customers</a>
         <% } %>
+        <% if (request.isUserInRole("ADMIN")) { %>
+            <a href="${pageContext.request.contextPath}/admin/audit">Audit</a>
+        <% } %>
         <a href="${pageContext.request.contextPath}/h2-console" target="_blank">DB</a>
         <form action="${pageContext.request.contextPath}/logout" method="post" style="display:inline">
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
