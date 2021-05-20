@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.4.0 (2021-05-20)
+- Back-office audit page (JSP).
+- Monthly maintenance and excess-transaction fees on current accounts (CBS-1932).
+- MySQL profile updated to MySQL 5.7 dialect.
+
 ## 4.3.2 (2021-01-18)
 - Debit cards: issue, activate, block, daily limits, card network authorisation endpoint (CBS-1820).
 
