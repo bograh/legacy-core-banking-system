@@ -3,9 +3,11 @@ package com.hpb.cbs.controller;
 import com.hpb.cbs.dto.LoanApplicationRequest;
 import com.hpb.cbs.dto.Views;
 import com.hpb.cbs.entity.Account;
+import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.entity.Loan;
 import com.hpb.cbs.entity.LoanProduct;
 import com.hpb.cbs.service.AccountService;
+import com.hpb.cbs.service.ApprovalService;
 import com.hpb.cbs.service.LoanService;
 import com.hpb.cbs.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -33,6 +36,9 @@ public class LoanController {
 
     @Autowired
     private AccountService accountService;
+
+    @Autowired
+    private ApprovalService approvalService;
 
     @GetMapping("/products")
     public List<LoanProduct> products() {
@@ -62,7 +68,7 @@ public class LoanController {
     }
 
     /**
-     * Customers apply against their own account; branch staff approve.
+     * Customers apply against their own account; the application goes to the approval queue.
      */
     @PostMapping("/apply")
     public ResponseEntity<Map<String, Object>> apply(@RequestBody LoanApplicationRequest request) {
@@ -71,16 +77,12 @@ public class LoanController {
             throw new AccessDeniedException("Not your account");
         }
         Loan loan = loanService.apply(request);
+        ApprovalRequest approval = approvalService.submit(ApprovalRequest.TYPE_LOAN, account.getAccountNumber(),
+                loan.getPrincipal(), Collections.singletonMap("loanNumber", loan.getLoanNumber()),
+                "Loan " + loan.getLoanNumber() + " " + loan.getProduct().getCode() + " " + loan.getPrincipal());
         Map<String, Object> body = Views.loan(loan);
+        body.put("approvalId", approval.getId());
         return new ResponseEntity<Map<String, Object>>(body, HttpStatus.ACCEPTED);
-    }
-
-    @PostMapping("/{loanNumber}/approve")
-    public Map<String, Object> approve(@PathVariable String loanNumber) {
-        if (!SecurityUtils.isStaff()) {
-            throw new AccessDeniedException("Loans are approved by branch staff");
-        }
-        return Views.loan(loanService.approveAndDisburse(loanNumber, SecurityUtils.currentUsername()));
     }
 
     @PostMapping("/{loanNumber}/repay")

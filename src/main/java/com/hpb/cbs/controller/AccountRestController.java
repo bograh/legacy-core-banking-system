@@ -4,6 +4,8 @@ import com.hpb.cbs.dto.AccountDTO;
 import com.hpb.cbs.dto.OpenAccountRequest;
 import com.hpb.cbs.dto.TransactionDTO;
 import com.hpb.cbs.entity.Account;
+import com.hpb.cbs.entity.ApprovalRequest;
+import com.hpb.cbs.service.ApprovalService;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.TransactionService;
 import com.hpb.cbs.utils.SecurityUtils;
@@ -30,6 +32,9 @@ public class AccountRestController {
 
     @Autowired
     private TransactionService transactionService;
+
+    @Autowired
+    private ApprovalService approvalService;
 
     @GetMapping
     public List<AccountDTO> list() {
@@ -66,6 +71,25 @@ public class AccountRestController {
         }
         Account account = accountService.openAccount(request);
         return new ResponseEntity<AccountDTO>(accountService.toDTO(account), HttpStatus.CREATED);
+    }
+
+    /**
+     * Overdraft limit changes always need a second approver.
+     */
+    @PostMapping("/{accountNumber}/overdraft")
+    public ResponseEntity<ApprovalRequest> requestOverdraftChange(@PathVariable String accountNumber,
+                                                                  @RequestBody java.util.Map<String, String> body) {
+        if (!SecurityUtils.isStaff()) {
+            throw new AccessDeniedException("Only branch staff can change overdraft limits");
+        }
+        Account account = accountService.findAccount(accountNumber);
+        java.util.Map<String, Object> payload = new java.util.HashMap<String, Object>();
+        payload.put("accountNumber", accountNumber);
+        payload.put("limit", body.get("limit"));
+        ApprovalRequest req = approvalService.submit(ApprovalRequest.TYPE_OVERDRAFT_CHANGE, accountNumber,
+                new java.math.BigDecimal(body.get("limit")), payload,
+                "Overdraft " + account.getOverdraftLimit() + " -> " + body.get("limit") + " on " + accountNumber);
+        return ResponseEntity.accepted().body(req);
     }
 
     @PostMapping("/{accountNumber}/freeze")

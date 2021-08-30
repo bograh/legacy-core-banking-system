@@ -222,6 +222,24 @@ public class AccountService {
         auditService.log("ACCOUNT_CLOSED", "ACCOUNT", account.getId(), "Closed by " + SecurityUtils.currentUsername());
     }
 
+    /**
+     * Executed after maker-checker approval (see ApprovalService).
+     */
+    @Transactional
+    public void changeOverdraftLimit(String accountNumber, BigDecimal newLimit) {
+        Account account = findAccount(accountNumber);
+        if (account.getAccountType() != AccountType.CURRENT) {
+            throw new BankingException("Overdraft only available on current accounts");
+        }
+        if (newLimit == null || newLimit.signum() < 0) {
+            throw new BankingException("Invalid overdraft limit");
+        }
+        BigDecimal old = account.getOverdraftLimit();
+        account.setOverdraftLimit(MoneyUtil.scale(newLimit));
+        accountDao.save(account);
+        auditService.log("OVERDRAFT_CHANGED", "ACCOUNT", account.getId(), old + " -> " + newLimit);
+    }
+
     private String nextAccountNumber() {
         String number = AccountNumberGenerator.generate();
         int attempts = 0;

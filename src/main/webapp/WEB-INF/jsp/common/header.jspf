@@ -7,6 +7,7 @@
         <% if (request.isUserInRole("TELLER") || request.isUserInRole("ADMIN")) { %>
             <a href="${pageContext.request.contextPath}/teller">Teller</a>
             <a href="${pageContext.request.contextPath}/teller/customers">Customers</a>
+            <a href="${pageContext.request.contextPath}/teller/approvals">Approvals</a>
         <% } %>
         <% if (request.isUserInRole("ADMIN")) { %>
             <a href="${pageContext.request.contextPath}/admin/audit">Audit</a>

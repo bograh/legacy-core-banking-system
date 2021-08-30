@@ -5,6 +5,9 @@ import com.hpb.cbs.dto.TransactionRequest;
 import com.hpb.cbs.dto.TransferRequest;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
+import com.hpb.cbs.entity.ApprovalRequest;
+import com.hpb.cbs.service.ApprovalService;
+import com.hpb.cbs.util.MoneyUtil;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.TransactionService;
 import com.hpb.cbs.service.TransferService;
@@ -33,16 +36,31 @@ public class TransactionController {
     @Autowired
     private AccountService accountService;
 
+    @Autowired
+    private ApprovalService approvalService;
+
     @PostMapping("/deposit")
     public TransactionDTO deposit(@Valid @RequestBody TransactionRequest request) {
         AccountTransaction t = transactionService.deposit(request);
         return TransactionDTO.from(t);
     }
 
+    /**
+     * Withdrawals at or above the approval threshold are queued for a second member of staff.
+     */
     @PostMapping("/withdraw")
-    public TransactionDTO withdraw(@Valid @RequestBody TransactionRequest request) {
+    public ResponseEntity<?> withdraw(@Valid @RequestBody TransactionRequest request) {
+        if (approvalService.requiresApproval(MoneyUtil.toMoney(request.getAmount()))) {
+            ApprovalRequest approval = approvalService.submit(ApprovalRequest.TYPE_LARGE_WITHDRAWAL,
+                    request.getAccountNumber(), MoneyUtil.toMoney(request.getAmount()), request,
+                    "Withdrawal " + request.getAmount() + " from " + request.getAccountNumber());
+            Map<String, Object> body = new HashMap<String, Object>();
+            body.put("status", "PENDING_APPROVAL");
+            body.put("approvalId", approval.getId());
+            return ResponseEntity.accepted().body(body);
+        }
         AccountTransaction t = transactionService.withdraw(request);
-        return TransactionDTO.from(t);
+        return ResponseEntity.ok(TransactionDTO.from(t));
     }
 
     @PostMapping("/transfer")
