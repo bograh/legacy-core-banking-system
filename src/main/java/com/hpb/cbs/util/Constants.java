@@ -24,6 +24,9 @@ public class Constants {
     // maker-checker (IA-2021-07)
     public static final BigDecimal APPROVAL_THRESHOLD = new BigDecimal("5000.00");
 
+    // AML
+    public static final BigDecimal LARGE_CASH_THRESHOLD = new BigDecimal("10000.00");
+
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";
     public static final String CHANNEL_BATCH = "BATCH";

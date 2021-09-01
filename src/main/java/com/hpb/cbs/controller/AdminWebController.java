@@ -1,0 +1,43 @@
+package com.hpb.cbs.controller;
+
+import com.hpb.cbs.exception.BankingException;
+import com.hpb.cbs.service.AmlService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/**
+ * Back-office JSP pages for compliance (AML).
+ */
+@Controller
+public class AdminWebController {
+
+    @Autowired
+    private AmlService amlService;
+
+    @Value("${cbs.bank.name:Harbor Point Bank}")
+    private String bankName;
+
+    @GetMapping("/admin/aml")
+    public String aml(Model model) {
+        model.addAttribute("bankName", bankName);
+        model.addAttribute("alerts", amlService.recentAlerts());
+        return "admin/aml";
+    }
+
+    @PostMapping("/admin/aml/{id}/review")
+    public String review(@PathVariable Long id, @RequestParam String outcome, RedirectAttributes ra) {
+        try {
+            amlService.review(id, outcome);
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/aml";
+    }
+}

@@ -25,6 +25,14 @@ public interface TransactionDao extends JpaRepository<AccountTransaction, Long> 
 
     long countByAccountIdAndCreatedAtBetweenAndChannelIn(Long accountId, Date from, Date to, List<String> channels);
 
+    @Query("select coalesce(sum(t.amount), 0) from AccountTransaction t where t.account.id = :accountId "
+            + "and t.txnType = com.hpb.cbs.entity.TransactionType.DEPOSIT and t.channel = 'BRANCH' and t.createdAt >= :since")
+    BigDecimal sumCashDepositsSince(@Param("accountId") Long accountId, @Param("since") Date since);
+
+    @Query("select count(t) from AccountTransaction t where t.account.id = :accountId "
+            + "and t.txnType = com.hpb.cbs.entity.TransactionType.DEPOSIT and t.channel = 'BRANCH' and t.createdAt >= :since")
+    long countCashDepositsSince(@Param("accountId") Long accountId, @Param("since") Date since);
+
     @Query("select coalesce(sum(t.amount), 0) from AccountTransaction t where t.account.id = :accountId and t.txnType = com.hpb.cbs.entity.TransactionType.FEE and t.createdAt >= :since")
     BigDecimal sumFeesSince(@Param("accountId") Long accountId, @Param("since") Date since);
 }
