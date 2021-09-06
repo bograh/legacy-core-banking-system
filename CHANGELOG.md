@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.4.2 (2021-09-06)
+- Maker-checker approvals for large withdrawals, overdraft limit changes and loans (IA-2021-07).
+- AML cash alerts (large cash, structuring) with review queue.
+
 ## 4.4.0 (2021-05-20)
 - Back-office audit page (JSP).
 - Monthly maintenance and excess-transaction fees on current accounts (CBS-1932).
