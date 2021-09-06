@@ -21,6 +21,12 @@ public class Constants {
     public static final BigDecimal TD_MINIMUM = new BigDecimal("1000.00");
     public static final BigDecimal TD_EARLY_BREAK_PENALTY_RATE = new BigDecimal("0.0100");
 
+    // maker-checker (IA-2021-07)
+    public static final BigDecimal APPROVAL_THRESHOLD = new BigDecimal("5000.00");
+
+    // AML
+    public static final BigDecimal LARGE_CASH_THRESHOLD = new BigDecimal("10000.00");
+
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";
     public static final String CHANNEL_BATCH = "BATCH";

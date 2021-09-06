@@ -53,6 +53,9 @@ public class TransactionService {
     @Autowired
     private NotificationService notificationService;
 
+    @Autowired
+    private AmlService amlService;
+
     @Transactional
     public AccountTransaction deposit(TransactionRequest request) {
         if (request.getAmount() <= 0) {
@@ -70,6 +73,7 @@ public class TransactionService {
 
         auditService.log("DEPOSIT", "ACCOUNT", account.getId(),
                 "Deposit of " + amount + " to " + account.getAccountNumber() + " ref " + txn.getReference());
+        amlService.screenCashDeposit(account, txn);
         log.info("Deposit {} to {} new balance {}", amount, account.getAccountNumber(), account.getBalance());
         return txn;
     }
@@ -112,6 +116,7 @@ public class TransactionService {
 
         auditService.log("WITHDRAWAL", "ACCOUNT", account.getId(),
                 "Withdrawal of " + amount + " from " + account.getAccountNumber() + " ref " + txn.getReference());
+        amlService.screenCashWithdrawal(account, txn);
         return txn;
     }
 

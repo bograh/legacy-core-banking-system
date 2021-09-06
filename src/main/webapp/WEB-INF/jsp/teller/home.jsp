@@ -11,6 +11,9 @@
 <div class="content">
     <h2>Teller workstation</h2>
     <%@ include file="../common/messages.jspf" %>
+    <c:if test="${pendingApprovals gt 0}">
+        <p><a href="${pageContext.request.contextPath}/teller/approvals">${pendingApprovals} request(s) awaiting approval</a></p>
+    </c:if>
 
     <div class="row">
         <div class="box col">
@@ -34,6 +37,7 @@
                     <tr><td>Amount</td><td><input name="amount" size="10" required/></td></tr>
                     <tr><td>Remarks</td><td><input name="remarks" size="30"/></td></tr>
                 </table>
+                <p class="hint">Withdrawals of 5,000.00 or more need a second approver.</p>
                 <input type="hidden" name="channel" value="BRANCH"/>
                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                 <input type="submit" value="Withdraw"/>

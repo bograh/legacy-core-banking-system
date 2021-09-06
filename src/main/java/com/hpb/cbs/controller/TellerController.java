@@ -6,11 +6,14 @@ import com.hpb.cbs.dto.TransactionRequest;
 import com.hpb.cbs.dto.TransferRequest;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
+import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.entity.Customer;
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AccountService;
+import com.hpb.cbs.service.ApprovalService;
 import com.hpb.cbs.service.TransactionService;
 import com.hpb.cbs.service.TransferService;
+import com.hpb.cbs.util.MoneyUtil;
 import com.hpb.cbs.utils.SecurityUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +49,9 @@ public class TellerController {
     @Autowired
     private AccountService accountService;
 
+    @Autowired
+    private ApprovalService approvalService;
+
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
 
@@ -57,6 +63,7 @@ public class TellerController {
 
     @GetMapping
     public String home(Model model) {
+        model.addAttribute("pendingApprovals", approvalService.pending().size());
         return "teller/home";
     }
 
@@ -75,9 +82,17 @@ public class TellerController {
     @PostMapping("/withdraw")
     public String withdraw(@ModelAttribute TransactionRequest request, RedirectAttributes ra) {
         try {
-            AccountTransaction t = transactionService.withdraw(request);
-            ra.addFlashAttribute("message", "Withdrew " + t.getAmount() + " from " + request.getAccountNumber()
-                    + " (ref " + t.getReference() + ")");
+            BigDecimal amount = MoneyUtil.toMoney(request.getAmount());
+            if (approvalService.requiresApproval(amount)) {
+                ApprovalRequest a = approvalService.submit(ApprovalRequest.TYPE_LARGE_WITHDRAWAL,
+                        request.getAccountNumber(), amount, request,
+                        "Withdrawal " + amount + " from " + request.getAccountNumber());
+                ra.addFlashAttribute("message", "Withdrawal sent for approval (request #" + a.getId() + ")");
+            } else {
+                AccountTransaction t = transactionService.withdraw(request);
+                ra.addFlashAttribute("message", "Withdrew " + t.getAmount() + " from " + request.getAccountNumber()
+                        + " (ref " + t.getReference() + ")");
+            }
         } catch (BankingException e) {
             ra.addFlashAttribute("error", e.getMessage());
         } catch (Exception e) {
@@ -133,5 +148,36 @@ public class TellerController {
             ra.addFlashAttribute("error", e.getMessage());
             return "redirect:/teller/customers/new";
         }
+    }
+
+    // ---------------------------------------------------------------- approvals
+
+    @GetMapping("/approvals")
+    public String approvals(Model model) {
+        model.addAttribute("pending", approvalService.pending());
+        model.addAttribute("recent", approvalService.recent());
+        return "teller/approvals";
+    }
+
+    @PostMapping("/approvals/{id}/approve")
+    public String approve(@PathVariable Long id, @RequestParam(required = false) String comment, RedirectAttributes ra) {
+        try {
+            approvalService.approve(id, comment);
+            ra.addFlashAttribute("message", "Request #" + id + " approved");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/approvals";
+    }
+
+    @PostMapping("/approvals/{id}/reject")
+    public String reject(@PathVariable Long id, @RequestParam(required = false) String comment, RedirectAttributes ra) {
+        try {
+            approvalService.reject(id, comment);
+            ra.addFlashAttribute("message", "Request #" + id + " rejected");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/approvals";
     }
 }
