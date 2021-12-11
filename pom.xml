@@ -20,6 +20,8 @@
     <properties>
         <java.version>1.8</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- CVE-2021-44228 / CVE-2021-45046 emergency patch (Dec 2021). Do not downgrade. -->
+        <log4j2.version>2.15.0</log4j2.version>
         <commons-lang3.version>3.9</commons-lang3.version>
     </properties>
 
