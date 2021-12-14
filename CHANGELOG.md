@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.4.3 (2021-12-14)
+- **Security:** Log4j2 upgraded to 2.17.x (CVE-2021-44228, CVE-2021-45046).
+
 ## 4.4.2 (2021-09-06)
 - Maker-checker approvals for large withdrawals, overdraft limit changes and loans (IA-2021-07).
 - AML cash alerts (large cash, structuring) with review queue.
