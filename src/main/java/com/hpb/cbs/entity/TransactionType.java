@@ -11,7 +11,9 @@ public enum TransactionType {
     TD_PAYOUT(true),
     LOAN_DISBURSEMENT(true),
     LOAN_REPAYMENT(false),
-    CARD(false);
+    CARD(false),
+    EXTERNAL_OUT(false),
+    EXTERNAL_RETURN(true);
 
     private final boolean credit;
 
