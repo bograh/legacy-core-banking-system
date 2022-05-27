@@ -27,6 +27,9 @@ public class Constants {
     // AML
     public static final BigDecimal LARGE_CASH_THRESHOLD = new BigDecimal("10000.00");
 
+    // payments
+    public static final BigDecimal EXTERNAL_PAYMENT_FEE = new BigDecimal("1.50");
+
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";
     public static final String CHANNEL_BATCH = "BATCH";
