@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.5.0 (2022-08-15)
+- External payments via the clearing simulator, saved beneficiaries and standing orders (CBS-2010).
+- Atlas Logistics onboarding: higher overdraft limits for corporate current accounts.
+
 ## 4.4.3 (2021-12-14)
 - **Security:** Log4j2 upgraded to 2.17.x (CVE-2021-44228, CVE-2021-45046).
 
