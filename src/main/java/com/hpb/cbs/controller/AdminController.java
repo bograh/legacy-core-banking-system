@@ -56,4 +56,9 @@ public class AdminController {
         }
         return ResponseEntity.ok(run);
     }
+
+    @GetMapping("/interest/runs")
+    public List<InterestRun> interestRuns() {
+        return interestService.recentRuns();
+    }
 }

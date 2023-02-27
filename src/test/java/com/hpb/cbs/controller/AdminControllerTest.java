@@ -42,4 +42,10 @@ public class AdminControllerTest {
     public void adminCanReadAudit() throws Exception {
         mvc.perform(get("/api/admin/audit")).andExpect(status().isOk());
     }
+
+    @Test
+    @WithMockUser(username = "admin", roles = {"ADMIN", "TELLER"})
+    public void adminCanListInterestRuns() throws Exception {
+        mvc.perform(get("/api/admin/interest/runs")).andExpect(status().isOk());
+    }
 }
