@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.5.2 (2023-03-02)
+- Admin endpoint to list interest runs.
+
 ## 4.5.0 (2022-08-15)
 - External payments via the clearing simulator, saved beneficiaries and standing orders (CBS-2010).
 - Atlas Logistics onboarding: higher overdraft limits for corporate current accounts.
