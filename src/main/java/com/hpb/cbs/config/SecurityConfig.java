@@ -38,9 +38,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .and()
                 .withUser("atlasops").password("{noop}password").roles("CUSTOMER")
                 .and()
-                .withUser("cardnet").password("{noop}cardnet123").roles("NETWORK")
-                .and()
-                .withUser("batch").password("{noop}batch").roles("BATCH");
+                .withUser("cardnet").password("{noop}cardnet123").roles("NETWORK");
+        // .withUser("batch").password("{noop}batch").roles("BATCH")  // removed with Quartz
     }
 
     @Override
