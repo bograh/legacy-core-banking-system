@@ -23,6 +23,12 @@ public interface TransactionDao extends JpaRepository<AccountTransaction, Long> 
 
     List<AccountTransaction> findByAccountIdAndCreatedAtBetweenOrderByCreatedAtAsc(Long accountId, Date from, Date to);
 
+    Page<AccountTransaction> findByGlPostedAtIsNullAndCreatedAtBefore(Date cutoff, Pageable pageable);
+
+    long countByGlPostedAtIsNullAndCreatedAtBefore(Date cutoff);
+
+    List<AccountTransaction> findByCreatedAtBetween(Date from, Date to);
+
     long countByAccountIdAndCreatedAtBetweenAndChannelIn(Long accountId, Date from, Date to, List<String> channels);
 
     @Query("select coalesce(sum(t.amount), 0) from AccountTransaction t where t.account.id = :accountId "

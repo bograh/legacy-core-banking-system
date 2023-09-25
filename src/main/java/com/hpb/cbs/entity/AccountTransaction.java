@@ -64,6 +64,10 @@ public class AccountTransaction {
     @Column(length = 10)
     private String channel;
 
+    /** set by the end-of-day job once journal entries have been written */
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date glPostedAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Account getAccount() { return account; }
@@ -86,4 +90,6 @@ public class AccountTransaction {
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
     public String getChannel() { return channel; }
     public void setChannel(String channel) { this.channel = channel; }
+    public Date getGlPostedAt() { return glPostedAt; }
+    public void setGlPostedAt(Date glPostedAt) { this.glPostedAt = glPostedAt; }
 }
