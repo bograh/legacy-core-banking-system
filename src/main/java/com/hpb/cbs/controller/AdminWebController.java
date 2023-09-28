@@ -2,6 +2,8 @@ package com.hpb.cbs.controller;
 
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AmlService;
+import com.hpb.cbs.service.EodService;
+import com.hpb.cbs.service.GeneralLedgerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
@@ -12,14 +14,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
+
 /**
- * Back-office JSP pages for compliance (AML).
+ * Back-office JSP pages for compliance (AML) and finance (EOD / GL).
  */
 @Controller
 public class AdminWebController {
 
     @Autowired
     private AmlService amlService;
+
+    @Autowired
+    private EodService eodService;
+
+    @Autowired
+    private GeneralLedgerService generalLedgerService;
 
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
@@ -39,5 +49,21 @@ public class AdminWebController {
             ra.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/admin/aml";
+    }
+
+    @GetMapping("/admin/eod")
+    public String eod(Model model) {
+        model.addAttribute("bankName", bankName);
+        model.addAttribute("runs", eodService.recentRuns());
+        model.addAttribute("tb", generalLedgerService.trialBalance(LocalDate.now()));
+        model.addAttribute("recon", generalLedgerService.depositsReconciliation(LocalDate.now()));
+        return "admin/eod";
+    }
+
+    @PostMapping("/admin/eod/run")
+    public String runEod(RedirectAttributes ra) {
+        int posted = eodService.runEndOfDay(LocalDate.now()).getTransactionsPosted();
+        ra.addFlashAttribute("message", "End of day complete: " + posted + " transactions posted");
+        return "redirect:/admin/eod";
     }
 }
