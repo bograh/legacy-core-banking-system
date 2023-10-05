@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.5.4 (2023-10-05)
+- End-of-day GL posting, trial balance and daily deposits reconciliation (CBS-2077). Replaces
+  Finance's reconciliation spreadsheet.
+
 ## 4.5.2 (2023-03-02)
 - Admin endpoint to list interest runs.
 
