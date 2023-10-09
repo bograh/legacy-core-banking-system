@@ -1,7 +1,9 @@
 # HPB Core Banking System (CBS)
 
 Core banking back end for **Harbor Point Bank**: customers, savings and current accounts, teller
-deposits and withdrawals, internal transfers, monthly interest, overdraft fees, statements and audit.
+deposits and withdrawals, internal and external transfers, standing orders, loans, term deposits,
+debit cards, holds, fees, interest, maker-checker approvals, AML alerts, end of day and general
+ledger, statements and audit.
 
 > Maintainers: Core Banking team (#cbs-dev). Architecture section last reviewed **2019**.
 
@@ -51,6 +53,11 @@ mysql -u cbs -p cbs < db/mysql/seed-mysql.sql
 | kmensah | password | CUSTOMER | Kwame Mensah: 1002003004, 1002003007 |
 | mgarcia | password | CUSTOMER | Maria Garcia: 1002003006 |
 | atlasops | password | CUSTOMER | Atlas Logistics Ltd: 1002003005 (about 4,000 transactions) |
+| cardnet | cardnet123 | NETWORK | card network simulator; may only call `/api/network/**` |
+
+Seeded extras: debit cards for jdoe (`4000123412341234`), kmensah (`4000567856785678`) and asmith
+(blocked); term deposits for jdoe and asmith; a legal hold on 1002003007; two beneficiaries and a
+rent standing order for jdoe; an SME loan application awaiting approval.
 
 ## API quick reference
 
@@ -73,11 +80,95 @@ curl -u teller1:teller123 -H 'Content-Type: application/json' \
 curl -u jdoe:password -H 'Content-Type: application/json' \
      -d '{"fromAccount":"1002003002","toAccount":"1002003001","amount":50.00}' localhost:8080/api/transactions/transfer
 
+# loans (application goes to the approval queue; a member of staff approves it)
+curl -u jdoe:password localhost:8080/api/loans/products
+curl -u jdoe:password -H 'Content-Type: application/json' \
+     -d '{"productCode":"PERSONAL","accountNumber":"1002003001","amount":5000,"termMonths":12}' localhost:8080/api/loans/apply
+curl -u jdoe:password localhost:8080/api/loans/LN12345678          # includes schedule
+curl -u jdoe:password -H 'Content-Type: application/json' -d '{"amount":"445.41"}' localhost:8080/api/loans/LN12345678/repay
+
+# term deposits
+curl -u jdoe:password localhost:8080/api/term-deposits/rates
+curl -u jdoe:password -H 'Content-Type: application/json' \
+     -d '{"accountNumber":"1002003001","amount":2000,"termMonths":6,"autoRenew":false}' localhost:8080/api/term-deposits
+curl -u jdoe:password -X POST localhost:8080/api/term-deposits/TD10460391/break
+
+# cards
+curl -u jdoe:password localhost:8080/api/cards
+curl -u teller1:teller123 -H 'Content-Type: application/json' -d '{"accountNumber":"1002003001"}' localhost:8080/api/cards
+curl -u jdoe:password -X POST "localhost:8080/api/cards/4000123412341234/block?reason=lost"
+curl -u cardnet:cardnet123 -H 'Content-Type: application/json' \
+     -d '{"cardNumber":"4000123412341234","amount":25.00,"merchant":"CORNER GROCERY","channel":"POS"}' localhost:8080/api/network/authorize
+
+# beneficiaries, external payments, standing orders
+curl -u jdoe:password localhost:8080/api/beneficiaries
+curl -u jdoe:password -H 'Content-Type: application/json' \
+     -d '{"requestId":"<unique per payment; reuse it when retrying>","fromAccount":"1002003002","beneficiaryId":1,"amount":200,"reference":"Rent"}' \
+     localhost:8080/api/payments/external
+curl -u jdoe:password -H 'Content-Type: application/json' \
+     -d '{"fromAccount":"1002003002","toAccount":"1002003001","amount":100,"dayOfMonth":31}' localhost:8080/api/standing-orders
+
 # staff
 curl -u teller1:teller123 localhost:8080/api/customers
+curl -u teller1:teller123 -H 'Content-Type: application/json' \
+     -d '{"accountNumber":"1002003001","amount":"750","holdType":"LEGAL","reason":"Court order"}' localhost:8080/api/holds
+curl -u teller1:teller123 localhost:8080/api/approvals
+curl -u teller2:teller123 -X POST localhost:8080/api/approvals/1/approve
+curl -u teller1:teller123 -H 'Content-Type: application/json' -d '{"limit":"1500"}' localhost:8080/api/accounts/1002003002/overdraft
 curl -u admin:admin123 localhost:8080/api/admin/audit
 curl -u admin:admin123 -X POST localhost:8080/api/admin/interest/run
+curl -u admin:admin123 -X POST localhost:8080/api/admin/eod/run
+curl -u admin:admin123 localhost:8080/api/admin/gl/trial-balance
+curl -u admin:admin123 localhost:8080/api/admin/gl/reconciliation
+curl -u admin:admin123 localhost:8080/api/admin/aml/alerts
 ```
+
+### Web screens
+
+| Path | Who | What |
+|---|---|---|
+| `/dashboard` | everyone | accounts; for customers also loans, term deposits and cards |
+| `/teller` | TELLER, ADMIN | cash deposit, withdrawal, transfer forms |
+| `/teller/customers` | TELLER, ADMIN | customer search and onboarding |
+| `/teller/approvals` | TELLER, ADMIN | maker-checker queue |
+| `/admin/audit` | ADMIN | audit log and interest runs |
+| `/admin/aml` | ADMIN | AML alert review |
+| `/admin/eod` | ADMIN | run end of day, reconciliation, trial balance |
+
+## Business rules (summary)
+
+- **Approvals:** cash withdrawals of 5,000.00 or more, every overdraft limit change, and every loan
+  application need a second member of staff (maker-checker).
+- **Holds:** active holds reduce the available balance.
+- **Fees:** overdraft fee 35.00 per withdrawal into overdraft. Monthly maintenance fee 5.00 on current
+  accounts below 1,000.00, plus 0.50 per customer transaction above 20 a month. External payment fee 1.50.
+- **Term deposits:** 3/6/12/24 months at 3.00/3.75/4.50/5.00%. Minimum 1,000.00. Breaking early pays
+  interest at the contract rate minus 1%.
+- **Loans:** annuity repayment schedule, first instalment one month after disbursement. The product
+  late fee is charged once per missed instalment.
+- **Cards:** daily limit (default 1,000.00) across POS and ATM. Expiry printed as MM/yy.
+- **Clearing simulator:** external payments go PENDING, then SENT, then SETTLED about 2 minutes later.
+  Payments to account numbers ending in `000` come back as RETURNED (R02); the amount is refunded,
+  the fee is not.
+- **AML:** alert on any single cash transaction of 10,000.00 or more, and on 3 or more cash deposits
+  totalling 10,000.00 or more within 24 hours.
+
+## Batch jobs
+
+| Job | Default schedule | Property |
+|---|---|---|
+| Month-end interest | 00:05 on the 1st | `cbs.interest.cron` |
+| Monthly fees | 00:15 on the 1st | `cbs.fees.cron` |
+| Term deposit maturity | 01:00 daily | `cbs.td.maturity.cron` |
+| Loan arrears | 02:00 daily | `cbs.loans.arrears.cron` |
+| Dormancy report | 02:30 daily | `cbs.dormancy.cron` |
+| Standing orders | 06:00 daily | `cbs.standing-orders.cron` |
+| Clearing simulator | every 2 minutes | `cbs.clearing.cron` |
+| End of day / GL | 23:30 daily | `cbs.eod.cron` |
+| Audit housekeeping | 03:00 Sundays | `cbs.audit.housekeeping.cron` |
+
+Override any of them for local testing, for example
+`java -jar target/core-banking.war "--cbs.td.maturity.cron=*/30 * * * * ?"`.
 
 ## Architecture overview
 
