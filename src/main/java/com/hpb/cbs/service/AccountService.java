@@ -149,6 +149,10 @@ public class AccountService {
         Customer customer = customerDao.findById(req.getCustomerId())
                 .orElseThrow(() -> new BankingException("Customer not found: " + req.getCustomerId()));
 
+        if (!"VERIFIED".equals(customer.getKycStatus())) {
+            throw new BankingException("Customer KYC not verified");
+        }
+
         AccountType type;
         try {
             type = AccountType.valueOf(req.getAccountType().toUpperCase());
