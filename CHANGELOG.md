@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.6.0 (2024-09-12)
+- Customer KYC status on the customer record; account opening requires VERIFIED.
+
 ## 4.5.4 (2023-10-05)
 - End-of-day GL posting, trial balance and daily deposits reconciliation (CBS-2077). Replaces
   Finance's reconciliation spreadsheet.
