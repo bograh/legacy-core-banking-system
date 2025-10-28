@@ -37,37 +37,44 @@ public class TransactionServiceTest {
 
     @Test
     public void depositIncreasesBalance() {
-        AccountTransaction t = transactionService.deposit(new TransactionRequest("1002003001", 100.0));
+        AccountTransaction t = transactionService.deposit(new TransactionRequest("1002003001", 100.0, null));
         assertNotNull(t.getReference());
         assertEquals(TransactionType.DEPOSIT, t.getTxnType());
         assertEquals(new BigDecimal("5350.00"), accountDao.findByAccountNumber("1002003001").getBalance());
         assertEquals(new BigDecimal("5350.00"), t.getBalanceAfter());
     }
 
+    @Test
+    public void depositWithRemarks() {
+        AccountTransaction t = transactionService.deposit(new TransactionRequest("1002003006", 250.5, "birthday gift"));
+        assertEquals("Cash deposit - birthday gift", t.getDescription());
+        assertEquals(new BigDecimal("1250.49"), accountDao.findByAccountNumber("1002003006").getBalance());
+    }
+
     @Test(expected = BankingException.class)
     public void depositRejectsNegativeAmount() {
-        transactionService.deposit(new TransactionRequest("1002003001", -5.0));
+        transactionService.deposit(new TransactionRequest("1002003001", -5.0, null));
     }
 
     @Test(expected = BankingException.class)
     public void depositRejectsFrozenAccount() {
-        transactionService.deposit(new TransactionRequest("1002003008", 10.0));
+        transactionService.deposit(new TransactionRequest("1002003008", 10.0, null));
     }
 
     @Test
     public void withdrawDecreasesBalance() {
-        transactionService.withdraw(new TransactionRequest("1002003002", 200.5));
+        transactionService.withdraw(new TransactionRequest("1002003002", 200.5, null));
         assertEquals(new BigDecimal("1000.00"), accountDao.findByAccountNumber("1002003002").getBalance());
     }
 
     @Test(expected = InsufficientFundsException.class)
     public void savingsCannotGoNegative() {
-        transactionService.withdraw(new TransactionRequest("1002003006", 1000.0));
+        transactionService.withdraw(new TransactionRequest("1002003006", 1000.0, null));
     }
 
     @Test
     public void overdraftWithinLimitChargesFee() {
-        transactionService.withdraw(new TransactionRequest("1002003004", 400.0));
+        transactionService.withdraw(new TransactionRequest("1002003004", 400.0, null));
         Account a = accountDao.findByAccountNumber("1002003004");
         assertEquals(new BigDecimal("-125.00"), a.getBalance());
 
@@ -84,17 +91,17 @@ public class TransactionServiceTest {
 
     @Test(expected = InsufficientFundsException.class)
     public void overdraftBeyondLimitRejected() {
-        transactionService.withdraw(new TransactionRequest("1002003004", 1400.0));
+        transactionService.withdraw(new TransactionRequest("1002003004", 1400.0, null));
     }
 
     @Test(expected = BankingException.class)
     public void withdrawAboveSingleLimitRejected() {
-        transactionService.withdraw(new TransactionRequest("1002003007", 15000.0));
+        transactionService.withdraw(new TransactionRequest("1002003007", 15000.0, null));
     }
 
     @Test
     public void historyIsNewestFirst() {
-        transactionService.deposit(new TransactionRequest("1002003003", 12.5));
+        transactionService.deposit(new TransactionRequest("1002003003", 12.5, null));
         assertEquals("DEPOSIT", transactionService.getHistory("1002003003", 0, 10).get(0).getType());
         assertEquals(new BigDecimal("12.50"), transactionService.getHistory("1002003003", 0, 10).get(0).getAmount());
     }

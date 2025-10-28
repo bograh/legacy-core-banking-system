@@ -13,6 +13,7 @@ import com.hpb.cbs.exception.InsufficientFundsException;
 import com.hpb.cbs.util.Constants;
 import com.hpb.cbs.util.MoneyUtil;
 import com.hpb.cbs.utils.SecurityUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,7 +69,7 @@ public class TransactionService {
         accountDao.save(account);
 
         AccountTransaction txn = newTransaction(account, TransactionType.DEPOSIT, amount,
-                "Cash deposit", request.getChannel());
+                describe("Cash deposit", request.getRemarks()), request.getChannel());
         transactionDao.save(txn);
 
         auditService.log("DEPOSIT", "ACCOUNT", account.getId(),
@@ -78,11 +79,18 @@ public class TransactionService {
         return txn;
     }
 
-    @Transactional
     public AccountTransaction withdraw(TransactionRequest request) {
         if (request.getAmount() <= 0) {
             throw new BankingException("Withdrawal amount must be positive");
         }
+        if (StringUtils.isBlank(request.getAccountNumber())) {
+            throw new BankingException("Account number is required");
+        }
+        return processWithdrawal(request);
+    }
+
+    @Transactional
+    public AccountTransaction processWithdrawal(TransactionRequest request) {
         Account account = accountService.getActiveAccount(request.getAccountNumber());
         BigDecimal amount = MoneyUtil.toMoney(request.getAmount());
 
@@ -105,7 +113,7 @@ public class TransactionService {
         accountDao.save(account);
 
         AccountTransaction txn = newTransaction(account, TransactionType.WITHDRAWAL, amount,
-                "Cash withdrawal", request.getChannel());
+                describe("Cash withdrawal", request.getRemarks()), request.getChannel());
         transactionDao.save(txn);
 
         if (newBalance.signum() < 0) {
@@ -162,4 +170,10 @@ public class TransactionService {
         return txn;
     }
 
+    private String describe(String base, String remarks) {
+        if (StringUtils.isBlank(remarks)) {
+            return base;
+        }
+        return base + " - " + remarks.trim();
+    }
 }
