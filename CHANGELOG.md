@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.7.0 (2025-11-04)
+- Teller remarks captured on deposits and withdrawals (compliance request COMP-88).
+- Overdraft notification hook.
+
 ## 4.6.0 (2024-09-12)
 - Customer KYC status on the customer record; account opening requires VERIFIED.
 
