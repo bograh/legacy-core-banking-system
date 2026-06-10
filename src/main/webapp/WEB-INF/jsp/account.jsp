@@ -31,6 +31,14 @@
     </div>
 
     <div class="box">
+        <h3>Statement</h3>
+        <form method="get" action="${pageContext.request.contextPath}/accounts/${account.accountNumber}/statement">
+            From <input type="date" name="from"/> To <input type="date" name="to"/>
+            <input type="submit" value="View statement"/>
+        </form>
+    </div>
+
+    <div class="box">
         <h3>Recent transactions</h3>
         <table class="grid">
             <tr><th>Date</th><th>Reference</th><th>Type</th><th>Description</th><th class="amount">Amount</th><th class="amount">Balance</th></tr>
