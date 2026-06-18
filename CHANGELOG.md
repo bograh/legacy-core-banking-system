@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.7.1 (2026-06-18)
+- Statement page: date pickers on the account page.
+- Upgraded mysql-connector.
+
 ## 4.7.0 (2025-11-04)
 - Teller remarks captured on deposits and withdrawals (compliance request COMP-88).
 - Overdraft notification hook.
