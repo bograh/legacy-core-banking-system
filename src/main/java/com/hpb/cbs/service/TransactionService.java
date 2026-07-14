@@ -57,6 +57,9 @@ public class TransactionService {
     @Autowired
     private AmlService amlService;
 
+    @Autowired
+    private BusinessCalendar calendar;
+
     @Transactional
     public AccountTransaction deposit(TransactionRequest request) {
         if (request.getAmount() <= 0) {
@@ -167,6 +170,7 @@ public class TransactionService {
         txn.setCreatedAt(new Date());
         txn.setCreatedBy(SecurityUtils.currentUsername());
         txn.setChannel(channel == null ? Constants.CHANNEL_BRANCH : channel);
+        txn.setValueDate(calendar.branchValueDate(txn.getCreatedAt()));
         return txn;
     }
 

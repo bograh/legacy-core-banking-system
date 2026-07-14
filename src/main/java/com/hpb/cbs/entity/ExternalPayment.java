@@ -12,6 +12,7 @@ import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Date;
 
 /**
@@ -81,6 +82,10 @@ public class ExternalPayment {
     @Temporal(TemporalType.TIMESTAMP)
     private Date completedAt;
 
+    /** settlement date requested in the ACH file (CBS-2410); null for payments before 4.8 */
+    @Column(name = "VALUE_DATE")
+    private LocalDate valueDate;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getPaymentRef() { return paymentRef; }
@@ -113,4 +118,6 @@ public class ExternalPayment {
     public void setSentAt(Date sentAt) { this.sentAt = sentAt; }
     public Date getCompletedAt() { return completedAt; }
     public void setCompletedAt(Date completedAt) { this.completedAt = completedAt; }
+    public LocalDate getValueDate() { return valueDate; }
+    public void setValueDate(LocalDate valueDate) { this.valueDate = valueDate; }
 }

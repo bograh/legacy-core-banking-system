@@ -15,6 +15,7 @@ import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
@@ -92,7 +93,8 @@ public class PaymentServiceTest {
         ExternalPayment ok = paymentService.sendExternal(request("r-4", "55501234", "50.00"), "jdoe");
         ExternalPayment bad = paymentService.sendExternal(request("r-5", "88776000", "40.00"), "jdoe");
 
-        Date now = new Date();
+        // clearing only sends on or after the value date
+        Date now = Date.from(ok.getValueDate().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant());
         paymentService.processClearing(now);
         assertEquals(ExternalPayment.SENT, ok.getStatus());
 
