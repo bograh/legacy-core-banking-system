@@ -15,6 +15,12 @@ public interface CardTransactionDao extends JpaRepository<CardTransaction, Long>
 
     List<CardTransaction> findTop50ByCardIdOrderByCreatedAtDesc(Long cardId);
 
+    CardTransaction findFirstByAuthCodeAndStatusOrderByCreatedAtAsc(String authCode, String status);
+
+    List<CardTransaction> findByStatusAndCreatedAtBefore(String status, Date before);
+
+    long countByStatusAndCreatedAtBefore(String status, Date before);
+
     @Query("select coalesce(sum(t.amount), 0) from CardTransaction t where t.card.id = :cardId "
             + "and t.result = 'APPROVED' and t.createdAt >= :since")
     BigDecimal sumApprovedSince(@Param("cardId") Long cardId, @Param("since") Date since);

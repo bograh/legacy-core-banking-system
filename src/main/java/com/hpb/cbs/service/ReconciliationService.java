@@ -1,6 +1,8 @@
 package com.hpb.cbs.service;
 
+import com.hpb.cbs.dao.CardTransactionDao;
 import com.hpb.cbs.dao.TransactionDao;
+import com.hpb.cbs.entity.CardTransaction;
 import com.hpb.cbs.entity.ReconBreak;
 import com.hpb.cbs.entity.ReconRun;
 import com.hpb.cbs.exception.BankingException;
@@ -12,6 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -30,6 +34,7 @@ import java.util.Map;
  *   <li>LEDGER_BALANCE - every account's book balance equals the sum of its ledger entries</li>
  *   <li>GL_MOVEMENT - the day's customer ledger movement equals the GL 2000 movement</li>
  *   <li>UNPOSTED - nothing from earlier days is still waiting to be journalled</li>
+ *   <li>CARD_AUTH_AGED - no card authorisation is still holding funds past its expiry (CBS-2421)</li>
  * </ul>
  * Each check writes its differences as breaks. Re-running a date replaces that date's OPEN breaks;
  * resolved breaks are kept.
@@ -78,6 +83,12 @@ public class ReconciliationService {
     @Autowired
     private AuditService auditService;
 
+    @Autowired
+    private CardTransactionDao cardTransactionDao;
+
+    @Value("${cbs.cards.auth-hold-days:7}")
+    private int authHoldDays;
+
     @Transactional
     public ReconRun run(LocalDate businessDate) {
         ReconRun run = new ReconRun();
@@ -96,6 +107,8 @@ public class ReconciliationService {
         breaks.addAll(glMovement(businessDate));
         checks++;
         breaks.addAll(unposted(businessDate));
+        checks++;
+        breaks.addAll(agedCardAuthorisations(businessDate));
 
         for (ReconBreak b : breaks) {
             b.setRunId(run.getId());
@@ -147,6 +160,18 @@ public class ReconciliationService {
         if (n > 0) {
             breaks.add(new ReconBreak(businessDate, ReconBreak.UNPOSTED, "ACCT_TXN", BigDecimal.ZERO,
                     BigDecimal.valueOf(n), n + " ledger entries from before " + businessDate + " not yet journalled"));
+        }
+        return breaks;
+    }
+
+    List<ReconBreak> agedCardAuthorisations(LocalDate businessDate) {
+        Date cutoff = DateUtil.fromLocalDate(businessDate.minusDays(authHoldDays + 1));
+        long n = cardTransactionDao.countByStatusAndCreatedAtBefore(CardTransaction.AUTHORISED, cutoff);
+        List<ReconBreak> breaks = new ArrayList<ReconBreak>();
+        if (n > 0) {
+            breaks.add(new ReconBreak(businessDate, ReconBreak.CARD_AUTH_AGED, "CARD_TXN", BigDecimal.ZERO,
+                    BigDecimal.valueOf(n), n + " card authorisations older than " + authHoldDays
+                    + " days still AUTHORISED (expiry job not run?)"));
         }
         return breaks;
     }
