@@ -5,6 +5,7 @@ import com.hpb.cbs.dao.TransactionDao;
 import com.hpb.cbs.entity.CardTransaction;
 import com.hpb.cbs.entity.ReconBreak;
 import com.hpb.cbs.entity.ReconRun;
+import com.hpb.cbs.entity.TellerTill;
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.repository.ReconBreakRepository;
 import com.hpb.cbs.repository.ReconRunRepository;
@@ -35,6 +36,7 @@ import java.util.Map;
  *   <li>GL_MOVEMENT - the day's customer ledger movement equals the GL 2000 movement</li>
  *   <li>UNPOSTED - nothing from earlier days is still waiting to be journalled</li>
  *   <li>CARD_AUTH_AGED - no card authorisation is still holding funds past its expiry (CBS-2421)</li>
+ *   <li>TILL - tills closed with a variance, and tills never closed (CBS-2398)</li>
  * </ul>
  * Each check writes its differences as breaks. Re-running a date replaces that date's OPEN breaks;
  * resolved breaks are kept.
@@ -86,6 +88,9 @@ public class ReconciliationService {
     @Autowired
     private CardTransactionDao cardTransactionDao;
 
+    @Autowired
+    private TillService tillService;
+
     @Value("${cbs.cards.auth-hold-days:7}")
     private int authHoldDays;
 
@@ -109,6 +114,8 @@ public class ReconciliationService {
         breaks.addAll(unposted(businessDate));
         checks++;
         breaks.addAll(agedCardAuthorisations(businessDate));
+        checks++;
+        breaks.addAll(tills(businessDate));
 
         for (ReconBreak b : breaks) {
             b.setRunId(run.getId());
@@ -172,6 +179,22 @@ public class ReconciliationService {
             breaks.add(new ReconBreak(businessDate, ReconBreak.CARD_AUTH_AGED, "CARD_TXN", BigDecimal.ZERO,
                     BigDecimal.valueOf(n), n + " card authorisations older than " + authHoldDays
                     + " days still AUTHORISED (expiry job not run?)"));
+        }
+        return breaks;
+    }
+
+    List<ReconBreak> tills(LocalDate businessDate) {
+        List<ReconBreak> breaks = new ArrayList<ReconBreak>();
+        for (TellerTill t : tillService.tillsFor(businessDate)) {
+            if (TellerTill.CLOSED.equals(t.getStatus()) && t.getVariance() != null && t.getVariance().signum() != 0) {
+                breaks.add(new ReconBreak(businessDate, ReconBreak.TILL, t.getTillCode(), t.getExpectedCash(),
+                        t.getDeclaredCash(), t.getTellerUsername() + " closed " + t.getTillCode()
+                        + (t.getVariance().signum() < 0 ? " short" : " over")));
+            }
+        }
+        for (TellerTill t : tillService.leftOpenBefore(businessDate)) {
+            breaks.add(new ReconBreak(businessDate, ReconBreak.TILL, t.getTillCode(), null, null,
+                    t.getTellerUsername() + " never closed " + t.getTillCode() + " for " + t.getBusinessDate()));
         }
         return breaks;
     }

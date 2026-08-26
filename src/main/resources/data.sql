@@ -169,6 +169,7 @@ INSERT INTO GL_ACCOUNT (CODE, NAME, ACCOUNT_CLASS) VALUES ('2100', 'Term deposit
 INSERT INTO GL_ACCOUNT (CODE, NAME, ACCOUNT_CLASS) VALUES ('2900', 'Internal transfer suspense', 'LIABILITY');
 INSERT INTO GL_ACCOUNT (CODE, NAME, ACCOUNT_CLASS) VALUES ('4100', 'Fee income', 'INCOME');
 INSERT INTO GL_ACCOUNT (CODE, NAME, ACCOUNT_CLASS) VALUES ('5000', 'Interest expense', 'EXPENSE');
+INSERT INTO GL_ACCOUNT (CODE, NAME, ACCOUNT_CLASS) VALUES ('5900', 'Teller cash over / short', 'EXPENSE');
 
 -- Bank holidays (Federal Reserve calendar; Operations loads the next year each December) -------
 INSERT INTO BANK_HOLIDAY (HOLIDAY_DATE, NAME) VALUES ('2025-01-01', 'New Year''s Day');

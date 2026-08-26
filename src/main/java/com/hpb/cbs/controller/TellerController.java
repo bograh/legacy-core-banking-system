@@ -8,10 +8,12 @@ import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
 import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.entity.Customer;
+import com.hpb.cbs.entity.TellerTill;
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.ApprovalService;
 import com.hpb.cbs.service.TransactionService;
+import com.hpb.cbs.service.TillService;
 import com.hpb.cbs.service.TransferService;
 import com.hpb.cbs.util.MoneyUtil;
 import com.hpb.cbs.utils.SecurityUtils;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
  * Branch teller screens (replaced the Swing teller client, CBS-1402).
@@ -52,6 +55,9 @@ public class TellerController {
     @Autowired
     private ApprovalService approvalService;
 
+    @Autowired
+    private TillService tillService;
+
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
 
@@ -64,6 +70,7 @@ public class TellerController {
     @GetMapping
     public String home(Model model) {
         model.addAttribute("pendingApprovals", approvalService.pending().size());
+        model.addAttribute("till", tillService.currentTill());
         return "teller/home";
     }
 
@@ -110,6 +117,50 @@ public class TellerController {
             ra.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/teller";
+    }
+
+    // ---------------------------------------------------------------- till
+
+    @GetMapping("/till")
+    public String till(Model model) {
+        TellerTill till = tillService.currentTill();
+        model.addAttribute("till", till);
+        model.addAttribute("movements", tillService.movements(till));
+        model.addAttribute("todaysTills", tillService.tillsFor(LocalDate.now()));
+        return "teller/till";
+    }
+
+    @PostMapping("/till/open")
+    public String openTill(@RequestParam String tillCode, @RequestParam BigDecimal openingCash, RedirectAttributes ra) {
+        try {
+            tillService.open(tillCode, openingCash);
+            ra.addFlashAttribute("message", "Till " + tillCode + " opened");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/till";
+    }
+
+    @PostMapping("/till/vault")
+    public String vault(@RequestParam String direction, @RequestParam BigDecimal amount, RedirectAttributes ra) {
+        try {
+            tillService.vaultTransfer(direction, amount, null);
+            ra.addFlashAttribute("message", "Vault transfer recorded");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/till";
+    }
+
+    @PostMapping("/till/close")
+    public String closeTill(@RequestParam BigDecimal declaredCash, RedirectAttributes ra) {
+        try {
+            TellerTill t = tillService.close(declaredCash);
+            ra.addFlashAttribute("message", "Till " + t.getTillCode() + " closed. Variance " + t.getVariance());
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/till";
     }
 
     // ---------------------------------------------------------------- customers
