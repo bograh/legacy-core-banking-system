@@ -28,6 +28,7 @@ public class ReconBreak {
     public static final String GL_MOVEMENT = "GL_MOVEMENT";
     public static final String UNPOSTED = "UNPOSTED";
     public static final String CARD_AUTH_AGED = "CARD_AUTH_AGED";
+    public static final String TILL = "TILL";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

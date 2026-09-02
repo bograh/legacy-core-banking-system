@@ -11,6 +11,13 @@
 <div class="content">
     <h2>Teller workstation</h2>
     <%@ include file="../common/messages.jspf" %>
+    <p>
+        <c:choose>
+            <c:when test="${empty till}"><a href="${pageContext.request.contextPath}/teller/till">No till open - open your till</a></c:when>
+            <c:otherwise>Till <b>${till.tillCode}</b> open. Expected cash ${till.expectedCash}
+                (<a href="${pageContext.request.contextPath}/teller/till">till</a>)</c:otherwise>
+        </c:choose>
+    </p>
     <c:if test="${pendingApprovals gt 0}">
         <p><a href="${pageContext.request.contextPath}/teller/approvals">${pendingApprovals} request(s) awaiting approval</a></p>
     </c:if>
