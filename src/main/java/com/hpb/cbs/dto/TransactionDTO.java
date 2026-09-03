@@ -16,6 +16,7 @@ public class TransactionDTO {
     private String description;
     private String counterpartyAccount;
     private String channel;
+    private boolean reversed;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Date date;
@@ -34,6 +35,7 @@ public class TransactionDTO {
         d.channel = t.getChannel();
         d.date = t.getCreatedAt();
         d.valueDate = t.getValueDate();
+        d.reversed = t.getReversedById() != null;
         return d;
     }
 
@@ -54,5 +56,7 @@ public class TransactionDTO {
     public Date getDate() { return date; }
     public void setDate(Date date) { this.date = date; }
     public LocalDate getValueDate() { return valueDate; }
+    public boolean isReversed() { return reversed; }
+    public void setReversed(boolean reversed) { this.reversed = reversed; }
     public void setValueDate(LocalDate valueDate) { this.valueDate = valueDate; }
 }

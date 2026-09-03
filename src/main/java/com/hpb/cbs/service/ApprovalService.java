@@ -43,6 +43,9 @@ public class ApprovalService {
     private LoanService loanService;
 
     @Autowired
+    private ReversalService reversalService;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -119,6 +122,9 @@ public class ApprovalService {
                         new BigDecimal(m.get("limit").toString()));
             } else if (ApprovalRequest.TYPE_LOAN.equals(req.getRequestType())) {
                 loanService.approveAndDisburse(readMap(req).get("loanNumber").toString(), checker);
+            } else if (ApprovalRequest.TYPE_REVERSAL.equals(req.getRequestType())) {
+                Map<String, Object> m = readMap(req);
+                reversalService.reverse((String) m.get("reference"), (String) m.get("reason"), checker);
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }

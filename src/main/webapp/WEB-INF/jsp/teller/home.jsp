@@ -64,6 +64,17 @@
             </form>
         </div>
     </div>
+    <div class="box">
+        <h3>Reverse a transaction</h3>
+        <form method="post" action="${pageContext.request.contextPath}/teller/reversals">
+            Reference <input name="reference" size="22" required/>
+            Reason <input name="reason" size="40" required/>
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+            <input type="submit" value="Request reversal"/>
+        </form>
+        <p class="hint">Deposits, withdrawals, transfers (both legs) and fees from the last 30 days. A second member
+            of staff must approve.</p>
+    </div>
 </div>
 </body>
 </html>

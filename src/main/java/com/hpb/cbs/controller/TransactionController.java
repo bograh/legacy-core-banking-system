@@ -7,6 +7,7 @@ import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
 import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.service.ApprovalService;
+import com.hpb.cbs.service.ReversalService;
 import com.hpb.cbs.util.MoneyUtil;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.TransactionService;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.validation.Valid;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,6 +40,9 @@ public class TransactionController {
 
     @Autowired
     private ApprovalService approvalService;
+
+    @Autowired
+    private ReversalService reversalService;
 
     @PostMapping("/deposit")
     public TransactionDTO deposit(@Valid @RequestBody TransactionRequest request) {
@@ -61,6 +66,21 @@ public class TransactionController {
         }
         AccountTransaction t = transactionService.withdraw(request);
         return ResponseEntity.ok(TransactionDTO.from(t));
+    }
+
+    /**
+     * Teller requests a reversal; it is executed when a second member of staff approves it (CBS-2415).
+     */
+    @PostMapping("/reversals")
+    public ResponseEntity<Map<String, Object>> requestReversal(@RequestBody Map<String, String> body) {
+        Map<String, Object> prepared = reversalService.prepare(body.get("reference"), body.get("reason"));
+        ApprovalRequest approval = approvalService.submit(ApprovalRequest.TYPE_REVERSAL,
+                (String) prepared.get("accountNumber"), (BigDecimal) prepared.get("amount"),
+                prepared.get("payload"), (String) prepared.get("summary"));
+        Map<String, Object> result = new HashMap<String, Object>();
+        result.put("status", "PENDING_APPROVAL");
+        result.put("approvalId", approval.getId());
+        return ResponseEntity.accepted().body(result);
     }
 
     @PostMapping("/transfer")

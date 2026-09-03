@@ -13,7 +13,10 @@ public enum TransactionType {
     LOAN_REPAYMENT(false),
     CARD(false),
     EXTERNAL_OUT(false),
-    EXTERNAL_RETURN(true);
+    EXTERNAL_RETURN(true),
+    /** contra entries posted by a reversal (CBS-2415) */
+    REVERSAL_DEBIT(false),
+    REVERSAL_CREDIT(true);
 
     private final boolean credit;
 
