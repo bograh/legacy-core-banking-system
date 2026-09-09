@@ -78,6 +78,14 @@ public class AccountTransaction {
     @Column(name = "VALUE_DATE")
     private LocalDate valueDate;
 
+    /** on a reversal entry: the entry it reverses (CBS-2415) */
+    @Column(name = "REVERSAL_OF_ID")
+    private Long reversalOfId;
+
+    /** on a reversed entry: the reversal entry */
+    @Column(name = "REVERSED_BY_ID")
+    private Long reversedById;
+
     @PrePersist
     void defaultValueDate() {
         if (valueDate == null && createdAt != null) {
@@ -111,4 +119,8 @@ public class AccountTransaction {
     public void setGlPostedAt(Date glPostedAt) { this.glPostedAt = glPostedAt; }
     public LocalDate getValueDate() { return valueDate; }
     public void setValueDate(LocalDate valueDate) { this.valueDate = valueDate; }
+    public Long getReversalOfId() { return reversalOfId; }
+    public void setReversalOfId(Long reversalOfId) { this.reversalOfId = reversalOfId; }
+    public Long getReversedById() { return reversedById; }
+    public void setReversedById(Long reversedById) { this.reversedById = reversedById; }
 }

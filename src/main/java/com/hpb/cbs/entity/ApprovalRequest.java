@@ -22,6 +22,7 @@ public class ApprovalRequest {
     public static final String TYPE_LARGE_WITHDRAWAL = "LARGE_WITHDRAWAL";
     public static final String TYPE_OVERDRAFT_CHANGE = "OVERDRAFT_CHANGE";
     public static final String TYPE_LOAN = "LOAN";
+    public static final String TYPE_REVERSAL = "REVERSAL";
 
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";

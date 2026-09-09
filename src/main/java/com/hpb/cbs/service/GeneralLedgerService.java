@@ -70,7 +70,7 @@ public class GeneralLedgerService {
     private TransactionDao transactionDao;
 
     public List<GlEntry> post(AccountTransaction t, LocalDate journalDate) {
-        String[] rule = RULES.get(t.getTxnType());
+        String[] rule = ruleFor(t);
         if (rule == null) {
             throw new IllegalStateException("No GL posting rule for " + t.getTxnType());
         }
@@ -78,6 +78,16 @@ public class GeneralLedgerService {
         GlEntry dr = new GlEntry(journalDate, rule[0], t.getAmount(), BigDecimal.ZERO, t.getId(), narrative);
         GlEntry cr = new GlEntry(journalDate, rule[1], BigDecimal.ZERO, t.getAmount(), t.getId(), narrative);
         return glEntryRepository.saveAll(Arrays.asList(dr, cr));
+    }
+
+    /** a reversal posts the original entry's rule the other way round (CBS-2415) */
+    private String[] ruleFor(AccountTransaction t) {
+        if (t.getReversalOfId() == null) {
+            return RULES.get(t.getTxnType());
+        }
+        AccountTransaction original = transactionDao.findById(t.getReversalOfId()).orElse(null);
+        String[] rule = original == null ? null : RULES.get(original.getTxnType());
+        return rule == null ? null : new String[]{rule[1], rule[0]};
     }
 
     /**

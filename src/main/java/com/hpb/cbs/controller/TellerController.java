@@ -13,6 +13,7 @@ import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.ApprovalService;
 import com.hpb.cbs.service.TransactionService;
+import com.hpb.cbs.service.ReversalService;
 import com.hpb.cbs.service.TillService;
 import com.hpb.cbs.service.TransferService;
 import com.hpb.cbs.util.MoneyUtil;
@@ -32,6 +33,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 
 /**
  * Branch teller screens (replaced the Swing teller client, CBS-1402).
@@ -57,6 +59,9 @@ public class TellerController {
 
     @Autowired
     private TillService tillService;
+
+    @Autowired
+    private ReversalService reversalService;
 
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
@@ -113,6 +118,20 @@ public class TellerController {
         try {
             String ref = transferService.transfer(request);
             ra.addFlashAttribute("message", "Transfer completed (ref " + ref + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller";
+    }
+
+    @PostMapping("/reversals")
+    public String requestReversal(@RequestParam String reference, @RequestParam String reason, RedirectAttributes ra) {
+        try {
+            Map<String, Object> prepared = reversalService.prepare(reference, reason);
+            ApprovalRequest a = approvalService.submit(ApprovalRequest.TYPE_REVERSAL,
+                    (String) prepared.get("accountNumber"), (BigDecimal) prepared.get("amount"),
+                    prepared.get("payload"), (String) prepared.get("summary"));
+            ra.addFlashAttribute("message", "Reversal of " + reference + " sent for approval (request #" + a.getId() + ")");
         } catch (BankingException e) {
             ra.addFlashAttribute("error", e.getMessage());
         }
