@@ -99,6 +99,10 @@ curl -u teller1:teller123 -H 'Content-Type: application/json' -d '{"accountNumbe
 curl -u jdoe:password -X POST "localhost:8080/api/cards/4000123412341234/block?reason=lost"
 curl -u cardnet:cardnet123 -H 'Content-Type: application/json' \
      -d '{"cardNumber":"4000123412341234","amount":25.00,"merchant":"CORNER GROCERY","channel":"POS"}' localhost:8080/api/network/authorize
+# clearing file from the network: settles earlier authorisations (use the authCode from the response above)
+curl -u cardnet:cardnet123 -H 'Content-Type: application/json' \
+     -d '[{"cardNumber":"4000123412341234","authCode":"123456","amount":27.50,"merchant":"CORNER GROCERY"}]' \
+     localhost:8080/api/network/settlement
 
 # beneficiaries, external payments, standing orders
 curl -u jdoe:password localhost:8080/api/beneficiaries
@@ -113,6 +117,11 @@ curl -u teller1:teller123 localhost:8080/api/customers
 curl -u teller1:teller123 -H 'Content-Type: application/json' \
      -d '{"accountNumber":"1002003001","amount":"750","holdType":"LEGAL","reason":"Court order"}' localhost:8080/api/holds
 curl -u teller1:teller123 localhost:8080/api/approvals
+curl -u teller1:teller123 -H 'Content-Type: application/json' \
+     -d '{"reference":"TXN0123456789ABCDEF","reason":"Keyed to the wrong account"}' localhost:8080/api/transactions/reversals
+curl -u teller1:teller123 -X POST "localhost:8080/api/tills/open?tillCode=101-T01&openingCash=5000"
+curl -u teller1:teller123 localhost:8080/api/tills/mine
+curl -u teller1:teller123 -X POST "localhost:8080/api/tills/close?declaredCash=5000"
 curl -u teller2:teller123 -X POST localhost:8080/api/approvals/1/approve
 curl -u teller1:teller123 -H 'Content-Type: application/json' -d '{"limit":"1500"}' localhost:8080/api/accounts/1002003002/overdraft
 curl -u admin:admin123 localhost:8080/api/admin/audit
@@ -121,6 +130,9 @@ curl -u admin:admin123 -X POST localhost:8080/api/admin/eod/run
 curl -u admin:admin123 localhost:8080/api/admin/gl/trial-balance
 curl -u admin:admin123 localhost:8080/api/admin/gl/reconciliation
 curl -u admin:admin123 localhost:8080/api/admin/aml/alerts
+curl -u admin:admin123 -X POST localhost:8080/api/admin/recon/run
+curl -u admin:admin123 localhost:8080/api/admin/recon/breaks
+curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
 ```
 
 ### Web screens
@@ -131,14 +143,21 @@ curl -u admin:admin123 localhost:8080/api/admin/aml/alerts
 | `/teller` | TELLER, ADMIN | cash deposit, withdrawal, transfer forms |
 | `/teller/customers` | TELLER, ADMIN | customer search and onboarding |
 | `/teller/approvals` | TELLER, ADMIN | maker-checker queue |
+| `/teller/till` | TELLER, ADMIN | open, balance and close your till; all tills today (ADMIN) |
 | `/admin/audit` | ADMIN | audit log and interest runs |
 | `/admin/aml` | ADMIN | AML alert review |
 | `/admin/eod` | ADMIN | run end of day, reconciliation, trial balance |
+| `/admin/recon` | ADMIN | daily reconciliation runs and open breaks |
 
 ## Business rules (summary)
 
-- **Approvals:** cash withdrawals of 5,000.00 or more, every overdraft limit change, and every loan
-  application need a second member of staff (maker-checker).
+- **Approvals:** cash withdrawals of 5,000.00 or more, every overdraft limit change, every loan
+  application and every reversal need a second member of staff (maker-checker).
+- **Reversals:** deposits, withdrawals, transfers (both legs) and fees from the last 30 days. Contra
+  entries are posted with the original's value date; nothing is edited or deleted.
+- **Business days and value dates:** weekends and the bank holidays in `BANK_HOLIDAY` are not business
+  days. Branch entries after 17:00 and external payments after 15:30 (bank time, America/New_York),
+  or on a non-business day, are value-dated the next business day. Payments are sent on their value date.
 - **Holds:** active holds reduce the available balance.
 - **Fees:** overdraft fee 35.00 per withdrawal into overdraft. Monthly maintenance fee 5.00 on current
   accounts below 1,000.00, plus 0.50 per customer transaction above 20 a month. External payment fee 1.50.
@@ -146,10 +165,14 @@ curl -u admin:admin123 localhost:8080/api/admin/aml/alerts
   interest at the contract rate minus 1%.
 - **Loans:** annuity repayment schedule, first instalment one month after disbursement. The product
   late fee is charged once per missed instalment.
-- **Cards:** daily limit (default 1,000.00) across POS and ATM. Expiry printed as MM/yy.
-- **Clearing simulator:** external payments go PENDING, then SENT, then SETTLED about 2 minutes later.
-  Payments to account numbers ending in `000` come back as RETURNED (R02); the amount is refunded,
-  the fee is not.
+- **Cards:** daily limit (default 1,000.00) across POS and ATM. Expiry printed as MM/yy. A POS approval
+  places a CARD hold; the account is debited when the network's settlement record arrives. Unsettled
+  authorisations expire after 7 days. ATM withdrawals are debited immediately.
+- **Tills:** branch cash is recorded against the teller's open till. Variances at close are journalled
+  to GL 5900. Not enforced yet (`cbs.tills.enforce=false`).
+- **Clearing simulator:** external payments go PENDING, then SENT on their value date, then SETTLED
+  about 2 minutes later. Payments to account numbers ending in `000` come back as RETURNED (R02), and so
+  do payments whose settlement date is not a banking day; the amount is refunded, the fee is not.
 - **AML:** alert on any single cash transaction of 10,000.00 or more, and on 3 or more cash deposits
   totalling 10,000.00 or more within 24 hours.
 
@@ -165,6 +188,8 @@ curl -u admin:admin123 localhost:8080/api/admin/aml/alerts
 | Standing orders | 06:00 daily | `cbs.standing-orders.cron` |
 | Clearing simulator | every 2 minutes | `cbs.clearing.cron` |
 | End of day / GL | 23:30 daily | `cbs.eod.cron` |
+| Daily reconciliation | 23:50 daily | `cbs.recon.cron` |
+| Card authorisation expiry | 01:30 daily | `cbs.cards.auth-expiry.cron` |
 | Audit housekeeping | 03:00 Sundays | `cbs.audit.housekeeping.cron` |
 
 Override any of them for local testing, for example
