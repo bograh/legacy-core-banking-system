@@ -15,12 +15,13 @@
     <div class="box">
         <h3>Awaiting approval</h3>
         <table class="grid">
-            <tr><th>#</th><th>Submitted</th><th>Type</th><th>Summary</th><th>Maker</th><th class="amount">Amount</th><th></th></tr>
+            <tr><th>#</th><th>Submitted</th><th>Type</th><th>Account</th><th>Summary</th><th>Maker</th><th class="amount">Amount</th><th></th></tr>
             <c:forEach items="${pending}" var="r">
                 <tr>
                     <td>${r.id}</td>
                     <td><fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy HH:mm"/></td>
                     <td>${r.requestType}</td>
+                    <td><c:if test="${not empty r.accountNumber}"><a href="${pageContext.request.contextPath}/teller/accounts/${r.accountNumber}">${r.accountNumber}</a></c:if></td>
                     <td><c:out value="${r.summary}"/></td>
                     <td>${r.makerUsername}</td>
                     <td class="amount">${r.amount}</td>
@@ -37,7 +38,7 @@
                     </td>
                 </tr>
             </c:forEach>
-            <c:if test="${empty pending}"><tr><td colspan="7">Nothing waiting.</td></tr></c:if>
+            <c:if test="${empty pending}"><tr><td colspan="8">Nothing waiting.</td></tr></c:if>
         </table>
     </div>
     <div class="box">

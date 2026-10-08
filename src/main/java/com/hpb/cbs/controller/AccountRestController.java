@@ -5,6 +5,7 @@ import com.hpb.cbs.dto.OpenAccountRequest;
 import com.hpb.cbs.dto.TransactionDTO;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.ApprovalRequest;
+import com.hpb.cbs.service.AccountServicingService;
 import com.hpb.cbs.service.ApprovalService;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.TransactionService;
@@ -35,6 +36,9 @@ public class AccountRestController {
 
     @Autowired
     private ApprovalService approvalService;
+
+    @Autowired
+    private AccountServicingService accountServicingService;
 
     @GetMapping
     public List<AccountDTO> list() {
@@ -100,5 +104,26 @@ public class AccountRestController {
         }
         accountService.freezeAccount(accountNumber, reason);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Unfreezing and closing go through maker-checker (CBS-2463).
+     */
+    @PostMapping("/{accountNumber}/unfreeze")
+    public ResponseEntity<ApprovalRequest> requestUnfreeze(@PathVariable String accountNumber,
+                                                           @RequestParam String reason) {
+        if (!SecurityUtils.isStaff()) {
+            throw new AccessDeniedException("Only branch staff can unfreeze accounts");
+        }
+        return ResponseEntity.accepted().body(accountServicingService.requestUnfreeze(accountNumber, reason));
+    }
+
+    @PostMapping("/{accountNumber}/close")
+    public ResponseEntity<ApprovalRequest> requestClosure(@PathVariable String accountNumber,
+                                                          @RequestParam String reason) {
+        if (!SecurityUtils.isStaff()) {
+            throw new AccessDeniedException("Only branch staff can close accounts");
+        }
+        return ResponseEntity.accepted().body(accountServicingService.requestClosure(accountNumber, reason));
     }
 }

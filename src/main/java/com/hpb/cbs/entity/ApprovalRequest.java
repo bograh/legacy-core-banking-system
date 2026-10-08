@@ -23,6 +23,9 @@ public class ApprovalRequest {
     public static final String TYPE_OVERDRAFT_CHANGE = "OVERDRAFT_CHANGE";
     public static final String TYPE_LOAN = "LOAN";
     public static final String TYPE_REVERSAL = "REVERSAL";
+    public static final String TYPE_ACCOUNT_UNFREEZE = "ACCOUNT_UNFREEZE";
+    public static final String TYPE_ACCOUNT_CLOSURE = "ACCOUNT_CLOSURE";
+    public static final String TYPE_HOLD_RELEASE = "HOLD_RELEASE";
 
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";

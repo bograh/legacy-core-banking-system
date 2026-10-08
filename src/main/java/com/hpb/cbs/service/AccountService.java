@@ -215,6 +215,20 @@ public class AccountService {
         auditService.log("ACCOUNT_FROZEN", "ACCOUNT", account.getId(), reason);
     }
 
+    /**
+     * Executed after maker-checker approval (see AccountServicingService).
+     */
+    @Transactional
+    public void unfreezeAccount(String accountNumber, String reason) {
+        Account account = findAccount(accountNumber);
+        if (!Account.STATUS_FROZEN.equals(account.getStatus())) {
+            throw new BankingException("Account " + accountNumber + " is not frozen");
+        }
+        account.setStatus(Account.STATUS_ACTIVE);
+        accountDao.save(account);
+        auditService.log("ACCOUNT_UNFROZEN", "ACCOUNT", account.getId(), reason);
+    }
+
     @Transactional
     public void closeAccount(String accountNumber) {
         Account account = findAccount(accountNumber);
