@@ -46,6 +46,9 @@ public class ApprovalService {
     private ReversalService reversalService;
 
     @Autowired
+    private AccountServicingService accountServicingService;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -125,6 +128,10 @@ public class ApprovalService {
             } else if (ApprovalRequest.TYPE_REVERSAL.equals(req.getRequestType())) {
                 Map<String, Object> m = readMap(req);
                 reversalService.reverse((String) m.get("reference"), (String) m.get("reason"), checker);
+            } else if (ApprovalRequest.TYPE_ACCOUNT_UNFREEZE.equals(req.getRequestType())
+                    || ApprovalRequest.TYPE_ACCOUNT_CLOSURE.equals(req.getRequestType())
+                    || ApprovalRequest.TYPE_HOLD_RELEASE.equals(req.getRequestType())) {
+                accountServicingService.execute(req.getRequestType(), readMap(req));
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }

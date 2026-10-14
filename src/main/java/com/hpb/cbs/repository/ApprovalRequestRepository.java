@@ -10,4 +10,6 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
     List<ApprovalRequest> findByStatusOrderByCreatedAtAsc(String status);
 
     List<ApprovalRequest> findTop50ByOrderByCreatedAtDesc();
+
+    List<ApprovalRequest> findByAccountNumberAndStatusOrderByCreatedAtAsc(String accountNumber, String status);
 }
