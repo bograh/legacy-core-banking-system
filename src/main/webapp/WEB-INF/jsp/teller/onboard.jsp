@@ -19,12 +19,7 @@
                 <tr><td>Email</td><td><input name="email" size="30"/></td></tr>
                 <tr><td>Phone</td><td><input name="phone" size="20"/></td></tr>
                 <tr><td>Online banking login</td><td><input name="username" size="20"/></td></tr>
-                <tr><td>KYC status</td><td>
-                    <select name="kycStatus">
-                        <option value="PENDING">PENDING - documents outstanding</option>
-                        <option value="VERIFIED">VERIFIED - ID and address checked</option>
-                    </select></td></tr>
-                <tr><td colspan="2"><hr/>Open an account now (requires VERIFIED)</td></tr>
+                <tr><td colspan="2"><hr/>Account to open once KYC is verified (optional)</td></tr>
                 <tr><td>Account type</td><td>
                     <select name="accountType">
                         <option value="">-- none --</option>
@@ -36,6 +31,8 @@
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
             <input type="submit" value="Create customer"/>
         </form>
+        <p class="hint">The customer is created as KYC PENDING. A second officer checks the ID and address documents
+            and approves the KYC verification in the approval queue; any account requested here is opened then.</p>
     </div>
 </div>
 </body>

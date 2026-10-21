@@ -49,6 +49,9 @@ public class ApprovalService {
     private AccountServicingService accountServicingService;
 
     @Autowired
+    private KycService kycService;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -109,6 +112,8 @@ public class ApprovalService {
         req.setDecidedAt(new Date());
         if (ApprovalRequest.TYPE_LOAN.equals(req.getRequestType())) {
             loanService.reject(readMap(req).get("loanNumber").toString(), comment);
+        } else if (ApprovalRequest.TYPE_KYC_VERIFICATION.equals(req.getRequestType())) {
+            kycService.rejected(readMap(req), comment);
         }
         auditService.log("APPROVAL_REJECTED", "APPROVAL", req.getId(), req.getRequestType() + ": " + comment);
         return approvalRequestRepository.save(req);
@@ -132,6 +137,8 @@ public class ApprovalService {
                     || ApprovalRequest.TYPE_ACCOUNT_CLOSURE.equals(req.getRequestType())
                     || ApprovalRequest.TYPE_HOLD_RELEASE.equals(req.getRequestType())) {
                 accountServicingService.execute(req.getRequestType(), readMap(req));
+            } else if (ApprovalRequest.TYPE_KYC_VERIFICATION.equals(req.getRequestType())) {
+                kycService.verified(readMap(req));
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }

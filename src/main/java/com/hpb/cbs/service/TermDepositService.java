@@ -187,6 +187,10 @@ public class TermDepositService {
         return termDepositDao.findByCustomerUsername(username);
     }
 
+    public List<TermDeposit> forCustomer(Long customerId) {
+        return termDepositDao.findByCustomerId(customerId);
+    }
+
     public List<TermDeposit> all() {
         return termDepositDao.findAll();
     }
