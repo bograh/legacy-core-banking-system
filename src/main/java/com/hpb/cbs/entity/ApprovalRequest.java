@@ -26,6 +26,7 @@ public class ApprovalRequest {
     public static final String TYPE_ACCOUNT_UNFREEZE = "ACCOUNT_UNFREEZE";
     public static final String TYPE_ACCOUNT_CLOSURE = "ACCOUNT_CLOSURE";
     public static final String TYPE_HOLD_RELEASE = "HOLD_RELEASE";
+    public static final String TYPE_KYC_VERIFICATION = "KYC_VERIFICATION";
 
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";

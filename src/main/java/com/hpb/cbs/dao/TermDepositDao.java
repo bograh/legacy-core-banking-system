@@ -14,5 +14,7 @@ public interface TermDepositDao extends JpaRepository<TermDeposit, Long> {
 
     List<TermDeposit> findByCustomerUsername(String username);
 
+    List<TermDeposit> findByCustomerId(Long customerId);
+
     List<TermDeposit> findByStatusAndMaturityDate(String status, Date maturityDate);
 }

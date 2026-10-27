@@ -272,6 +272,10 @@ public class LoanService {
         return loanDao.findByCustomerUsername(username);
     }
 
+    public List<Loan> loansForCustomer(Long customerId) {
+        return loanDao.findByCustomerId(customerId);
+    }
+
     public List<Loan> allLoans() {
         return loanDao.findAll();
     }
