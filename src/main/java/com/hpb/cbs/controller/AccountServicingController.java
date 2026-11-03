@@ -2,6 +2,7 @@ package com.hpb.cbs.controller;
 
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.ApprovalRequest;
+import com.hpb.cbs.entity.Card;
 import com.hpb.cbs.exception.AccountNotFoundException;
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AccountService;
@@ -156,6 +157,66 @@ public class AccountServicingController {
             ra.addFlashAttribute("error", e.getMessage());
         }
         return back(accountNumber);
+    }
+
+    // ---------------------------------------------------------------- cards (CBS-2474)
+
+    @PostMapping("/{accountNumber}/cards")
+    public String issueCard(@PathVariable String accountNumber, RedirectAttributes ra) {
+        try {
+            Card card = cardService.issue(accountNumber);
+            ra.addFlashAttribute("message", "Card " + card.getMaskedNumber() + " issued (inactive until the customer activates it)");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return back(accountNumber);
+    }
+
+    @PostMapping("/{accountNumber}/cards/{cardNumber}/block")
+    public String blockCard(@PathVariable String accountNumber, @PathVariable String cardNumber,
+                            @RequestParam(required = false) String reason, RedirectAttributes ra) {
+        try {
+            Card card = cardService.block(ownCard(accountNumber, cardNumber).getCardNumber(),
+                    "Bank: " + (StringUtils.isBlank(reason) ? "no reason given" : reason));
+            ra.addFlashAttribute("message", "Card " + card.getMaskedNumber() + " blocked");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return back(accountNumber);
+    }
+
+    @PostMapping("/{accountNumber}/cards/{cardNumber}/unblock")
+    public String unblockCard(@PathVariable String accountNumber, @PathVariable String cardNumber,
+                              RedirectAttributes ra) {
+        try {
+            Card card = cardService.unblock(ownCard(accountNumber, cardNumber).getCardNumber());
+            ra.addFlashAttribute("message", "Card " + card.getMaskedNumber() + " unblocked");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return back(accountNumber);
+    }
+
+    @PostMapping("/{accountNumber}/cards/{cardNumber}/limit")
+    public String cardLimit(@PathVariable String accountNumber, @PathVariable String cardNumber,
+                            @RequestParam BigDecimal dailyLimit, RedirectAttributes ra) {
+        try {
+            ApprovalRequest a = servicingService.requestCardLimit(ownCard(accountNumber, cardNumber).getCardNumber(),
+                    dailyLimit);
+            ra.addFlashAttribute("message", a == null ? "Daily limit changed to " + dailyLimit
+                    : "Limit increase sent for approval (request #" + a.getId() + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return back(accountNumber);
+    }
+
+    private Card ownCard(String accountNumber, String cardNumber) {
+        Card card = cardService.find(cardNumber);
+        if (!card.getAccount().getAccountNumber().equals(accountNumber)) {
+            throw new BankingException("Card does not belong to account " + accountNumber);
+        }
+        return card;
     }
 
     private static String back(String accountNumber) {

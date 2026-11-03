@@ -137,6 +137,34 @@ public class AccountServicingService {
                 "Release legal hold #" + holdId + " (" + hold.getAmount() + ") on " + accountNumber + ": " + reason);
     }
 
+    /**
+     * Lowering a card's daily limit takes effect at once; raising it needs a second approver
+     * (CBS-2474). Returns the approval request, or null when the change was applied directly.
+     */
+    public ApprovalRequest requestCardLimit(String cardNumber, BigDecimal limit) {
+        Card card = cardService.find(cardNumber);
+        if (limit == null || limit.signum() <= 0 || limit.compareTo(new BigDecimal("5000")) > 0) {
+            throw new BankingException("Daily limit must be between 0 and 5000");
+        }
+        if (limit.compareTo(card.getDailyLimit()) <= 0) {
+            cardService.changeDailyLimit(cardNumber, limit);
+            return null;
+        }
+        String accountNumber = card.getAccount().getAccountNumber();
+        for (ApprovalRequest r : pendingFor(accountNumber)) {
+            if (ApprovalRequest.TYPE_CARD_LIMIT.equals(r.getRequestType())
+                    && cardNumber.equals(readMap(r).get("cardNumber"))) {
+                throw new BankingException("There is already a request awaiting approval (#" + r.getId() + ")");
+            }
+        }
+        Map<String, Object> payload = new HashMap<String, Object>();
+        payload.put("cardNumber", cardNumber);
+        payload.put("dailyLimit", limit.toPlainString());
+        return approvalService.submit(ApprovalRequest.TYPE_CARD_LIMIT, accountNumber, limit, payload,
+                "Card " + card.getMaskedNumber() + " daily limit " + card.getDailyLimit() + " -> " + limit
+                        + " on " + accountNumber);
+    }
+
     // ------------------------------------------------------------ execution
 
     /**
@@ -158,6 +186,9 @@ public class AccountServicingService {
             log.info("Account {} closed", accountNumber);
         } else if (ApprovalRequest.TYPE_HOLD_RELEASE.equals(requestType)) {
             holdService.release(Long.valueOf(payload.get("holdId").toString()));
+        } else if (ApprovalRequest.TYPE_CARD_LIMIT.equals(requestType)) {
+            cardService.changeDailyLimit((String) payload.get("cardNumber"),
+                    new BigDecimal(payload.get("dailyLimit").toString()));
         } else {
             throw new BankingException("Not a servicing request: " + requestType);
         }

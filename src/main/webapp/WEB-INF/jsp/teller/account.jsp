@@ -132,13 +132,44 @@
     <div class="box">
         <h3>Cards</h3>
         <table class="grid">
-            <tr><th>Card</th><th>Name on card</th><th>Expiry</th><th class="amount">Daily limit</th><th>Status</th></tr>
+            <tr><th>Card</th><th>Name on card</th><th>Expiry</th><th class="amount">Daily limit</th><th>Status</th><th></th></tr>
             <c:forEach items="${cards}" var="card">
+                <c:set var="cardBase" value="${base}/cards/${card.cardNumber}"/>
                 <tr><td>${card.maskedNumber}</td><td><c:out value="${card.cardholderName}"/></td><td>${card.expiry}</td>
-                    <td class="amount">${card.dailyLimit}</td><td>${card.status}</td></tr>
+                    <td class="amount">${card.dailyLimit}</td>
+                    <td>${card.status}<c:if test="${not empty card.blockReason}"> <span class="hint"><c:out value="${card.blockReason}"/></span></c:if></td>
+                    <td>
+                        <c:if test="${card.status ne 'BLOCKED'}">
+                            <form method="post" action="${cardBase}/block" style="display:inline">
+                                <input name="reason" size="10" placeholder="reason"/>
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                <input type="submit" value="Block"/>
+                            </form>
+                        </c:if>
+                        <c:if test="${card.status eq 'BLOCKED' and account.status ne 'CLOSED'}">
+                            <form method="post" action="${cardBase}/unblock" style="display:inline">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                <input type="submit" value="Unblock"/>
+                            </form>
+                        </c:if>
+                        <c:if test="${card.status ne 'BLOCKED'}">
+                            <form method="post" action="${cardBase}/limit" style="display:inline">
+                                <input name="dailyLimit" size="7" placeholder="limit" required/>
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                <input type="submit" value="Set limit"/>
+                            </form>
+                        </c:if>
+                    </td></tr>
             </c:forEach>
-            <c:if test="${empty cards}"><tr><td colspan="5">No cards.</td></tr></c:if>
+            <c:if test="${empty cards}"><tr><td colspan="6">No cards.</td></tr></c:if>
         </table>
+        <c:if test="${account.status eq 'ACTIVE'}">
+            <form method="post" action="${base}/cards" style="margin-top:10px">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                <input type="submit" value="Issue debit card"/>
+            </form>
+            <p class="hint">Limit increases need a second approver; decreases apply at once.</p>
+        </c:if>
     </div>
 
     <div class="box">

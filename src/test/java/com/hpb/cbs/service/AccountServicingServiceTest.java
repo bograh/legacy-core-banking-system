@@ -47,6 +47,9 @@ public class AccountServicingServiceTest {
     @Autowired
     private AccountHoldDao accountHoldDao;
 
+    @Autowired
+    private CardService cardService;
+
     private void loginAs(String user) {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(user, "n/a",
                 AuthorityUtils.createAuthorityList("ROLE_TELLER")));
@@ -123,5 +126,21 @@ public class AccountServicingServiceTest {
         loginAs("teller2");
         approvalService.approve(req.getId(), "Saw the court letter");
         assertEquals("RELEASED", accountHoldDao.findById(h.getId()).get().getStatus());
+    }
+
+    @Test
+    public void cardLimitIncreaseWaitsForApproval() {
+        ApprovalRequest req = servicingService.requestCardLimit("4000123412341234", new BigDecimal("2500"));
+        assertEquals(new BigDecimal("1000.00"), cardService.find("4000123412341234").getDailyLimit());
+
+        loginAs("teller2");
+        approvalService.approve(req.getId(), "Customer travelling");
+        assertEquals(new BigDecimal("2500.00"), cardService.find("4000123412341234").getDailyLimit());
+    }
+
+    @Test
+    public void cardLimitDecreaseAppliesAtOnce() {
+        assertNull(servicingService.requestCardLimit("4000123412341234", new BigDecimal("300")));
+        assertEquals(new BigDecimal("300.00"), cardService.find("4000123412341234").getDailyLimit());
     }
 }

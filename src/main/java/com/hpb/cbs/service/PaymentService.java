@@ -6,6 +6,7 @@ import com.hpb.cbs.dto.BeneficiaryRequest;
 import com.hpb.cbs.dto.ExternalPaymentRequest;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
+import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.entity.Beneficiary;
 import com.hpb.cbs.entity.Customer;
 import com.hpb.cbs.entity.ExternalPayment;
@@ -28,7 +29,9 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Beneficiaries and outgoing external payments via the clearing house (simulated).
@@ -67,6 +70,9 @@ public class PaymentService {
 
     @Autowired
     private BusinessCalendar calendar;
+
+    @Autowired
+    private ApprovalService approvalService;
 
     // ------------------------------------------------------------ beneficiaries
 
@@ -143,23 +149,17 @@ public class PaymentService {
         }
         BigDecimal amount = req.getAmount().setScale(2, RoundingMode.HALF_UP);
         BigDecimal fee = Constants.EXTERNAL_PAYMENT_FEE;
+        if (!req.isPreAuthorised() && approvalService.requiresApproval(amount)) {
+            return holdForApproval(req, from, b, amount, fee, initiatedBy);
+        }
         if (accountService.getSpendingPower(from).compareTo(amount.add(fee)) < 0) {
             throw new InsufficientFundsException(from.getAccountNumber());
         }
 
         Date now = new Date();
         LocalDate valueDate = calendar.paymentValueDate(now);
-        from.setBalance(from.getBalance().subtract(amount));
-        accountDao.save(from);
-        AccountTransaction out = LedgerUtil.newEntry(from, TransactionType.EXTERNAL_OUT, amount,
-                "Payment to " + b.getAccountName() + " " + b.getBankCode() + "/" + b.getAccountNumber()
-                        + (req.getReference() == null ? "" : " - " + req.getReference()), Constants.CHANNEL_API);
-        out.setValueDate(valueDate);
-        transactionDao.save(out);
-        from.setBalance(from.getBalance().subtract(fee));
-        accountDao.save(from);
-        transactionDao.save(LedgerUtil.newEntry(from, TransactionType.FEE, fee, "External payment fee",
-                Constants.CHANNEL_BATCH));
+        debit(from, amount, fee, describe(b.getAccountName(), b.getBankCode(), b.getAccountNumber(), req.getReference()),
+                valueDate);
 
         ExternalPayment p = new ExternalPayment();
         p.setPaymentRef("EXP" + LedgerUtil.randomDigits(12));
@@ -179,6 +179,89 @@ public class PaymentService {
         auditService.log("EXTERNAL_PAYMENT", "ACCOUNT", from.getId(),
                 p.getPaymentRef() + " " + amount + " to " + b.getBankCode() + "/" + b.getAccountNumber());
         return p;
+    }
+
+    /**
+     * Payments of APPROVAL_THRESHOLD or more wait for a second member of staff (CBS-2474). The payment
+     * is recorded as HELD and nothing is debited until it is approved.
+     */
+    private ExternalPayment holdForApproval(ExternalPaymentRequest req, Account from, Beneficiary b,
+                                            BigDecimal amount, BigDecimal fee, String initiatedBy) {
+        ExternalPayment p = new ExternalPayment();
+        p.setPaymentRef("EXP" + LedgerUtil.randomDigits(12));
+        p.setRequestId(req.getRequestId());
+        p.setFromAccount(from);
+        p.setBankCode(b.getBankCode());
+        p.setBeneficiaryAccount(b.getAccountNumber());
+        p.setBeneficiaryName(b.getAccountName());
+        p.setAmount(amount);
+        p.setFee(fee);
+        p.setReference(req.getReference());
+        p.setStatus(ExternalPayment.HELD);
+        p.setCreatedBy(initiatedBy);
+        p.setCreatedAt(new Date());
+        p = paymentRepository.save(p);
+        Map<String, Object> payload = new HashMap<String, Object>();
+        payload.put("paymentRef", p.getPaymentRef());
+        approvalService.submit(ApprovalRequest.TYPE_LARGE_PAYMENT, from.getAccountNumber(), amount, payload,
+                "Payment " + p.getPaymentRef() + " " + amount + " to " + b.getAccountName() + " "
+                        + b.getBankCode() + "/" + b.getAccountNumber());
+        auditService.log("EXTERNAL_PAYMENT_HELD", "ACCOUNT", from.getId(), p.getPaymentRef() + " " + amount);
+        return p;
+    }
+
+    /**
+     * Approved: debit the account and queue the payment for clearing.
+     */
+    @Transactional
+    public ExternalPayment releaseHeld(String paymentRef) {
+        ExternalPayment p = findPayment(paymentRef);
+        if (!ExternalPayment.HELD.equals(p.getStatus())) {
+            throw new BankingException("Payment " + paymentRef + " is not held (" + p.getStatus() + ")");
+        }
+        Account from = accountService.getActiveAccount(p.getFromAccount().getAccountNumber());
+        if (accountService.getSpendingPower(from).compareTo(p.getAmount().add(p.getFee())) < 0) {
+            throw new InsufficientFundsException(from.getAccountNumber());
+        }
+        LocalDate valueDate = calendar.paymentValueDate(new Date());
+        debit(from, p.getAmount(), p.getFee(),
+                describe(p.getBeneficiaryName(), p.getBankCode(), p.getBeneficiaryAccount(), p.getReference()), valueDate);
+        p.setStatus(ExternalPayment.PENDING);
+        p.setValueDate(valueDate);
+        auditService.log("EXTERNAL_PAYMENT", "ACCOUNT", from.getId(),
+                p.getPaymentRef() + " " + p.getAmount() + " released after approval");
+        return paymentRepository.save(p);
+    }
+
+    @Transactional
+    public ExternalPayment rejectHeld(String paymentRef, String comment) {
+        ExternalPayment p = findPayment(paymentRef);
+        if (!ExternalPayment.HELD.equals(p.getStatus())) {
+            throw new BankingException("Payment " + paymentRef + " is not held (" + p.getStatus() + ")");
+        }
+        String reason = "Not approved" + (StringUtils.isBlank(comment) ? "" : ": " + comment);
+        p.setStatus(ExternalPayment.REJECTED);
+        p.setReturnReason(reason.length() > 100 ? reason.substring(0, 100) : reason);
+        p.setCompletedAt(new Date());
+        return paymentRepository.save(p);
+    }
+
+    private void debit(Account from, BigDecimal amount, BigDecimal fee, String description, LocalDate valueDate) {
+        from.setBalance(from.getBalance().subtract(amount));
+        accountDao.save(from);
+        AccountTransaction out = LedgerUtil.newEntry(from, TransactionType.EXTERNAL_OUT, amount, description,
+                Constants.CHANNEL_API);
+        out.setValueDate(valueDate);
+        transactionDao.save(out);
+        from.setBalance(from.getBalance().subtract(fee));
+        accountDao.save(from);
+        transactionDao.save(LedgerUtil.newEntry(from, TransactionType.FEE, fee, "External payment fee",
+                Constants.CHANNEL_BATCH));
+    }
+
+    private static String describe(String name, String bankCode, String accountNumber, String reference) {
+        return "Payment to " + name + " " + bankCode + "/" + accountNumber
+                + (reference == null ? "" : " - " + reference);
     }
 
     /**
