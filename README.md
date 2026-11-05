@@ -124,6 +124,11 @@ curl -u teller1:teller123 localhost:8080/api/tills/mine
 curl -u teller1:teller123 -X POST "localhost:8080/api/tills/close?declaredCash=5000"
 curl -u teller2:teller123 -X POST localhost:8080/api/approvals/1/approve
 curl -u teller1:teller123 -H 'Content-Type: application/json' -d '{"limit":"1500"}' localhost:8080/api/accounts/1002003002/overdraft
+curl -u teller1:teller123 -X POST "localhost:8080/api/accounts/1002003006/freeze?reason=Fraud%20check"
+curl -u teller1:teller123 -X POST "localhost:8080/api/accounts/1002003006/unfreeze?reason=ID%20verified"     # approval
+curl -u teller1:teller123 -X POST "localhost:8080/api/accounts/1002003006/close?reason=Customer%20request"    # approval
+curl -u teller1:teller123 -X PUT -H 'Content-Type: application/json' -d '{"dailyLimit":"2500"}' \
+     localhost:8080/api/cards/4000123412341234/limit                                                         # increase: approval
 curl -u admin:admin123 localhost:8080/api/admin/audit
 curl -u admin:admin123 -X POST localhost:8080/api/admin/interest/run
 curl -u admin:admin123 -X POST localhost:8080/api/admin/eod/run
@@ -140,8 +145,10 @@ curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
 | Path | Who | What |
 |---|---|---|
 | `/dashboard` | everyone | accounts; for customers also loans, term deposits and cards |
-| `/teller` | TELLER, ADMIN | cash deposit, withdrawal, transfer forms |
-| `/teller/customers` | TELLER, ADMIN | customer search and onboarding |
+| `/teller` | TELLER, ADMIN | cash deposit, withdrawal, transfer, reversal forms; find an account |
+| `/teller/customers` | TELLER, ADMIN | customer search and onboarding (KYC goes to the approval queue) |
+| `/teller/customers/{id}` | TELLER, ADMIN | customer details, KYC, accounts, cards, loans, term deposits; open an account |
+| `/teller/accounts/{number}` | TELLER, ADMIN | account servicing: freeze/unfreeze, closure, overdraft, holds, cards |
 | `/teller/approvals` | TELLER, ADMIN | maker-checker queue |
 | `/teller/till` | TELLER, ADMIN | open, balance and close your till; all tills today (ADMIN) |
 | `/admin/audit` | ADMIN | audit log and interest runs |
@@ -151,14 +158,20 @@ curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
 
 ## Business rules (summary)
 
-- **Approvals:** cash withdrawals of 5,000.00 or more, every overdraft limit change, every loan
-  application and every reversal need a second member of staff (maker-checker).
+- **Approvals:** a second member of staff (maker-checker) must approve: cash withdrawals and external
+  payments of 5,000.00 or more, overdraft limit changes, loan applications, reversals, KYC verification
+  of new customers, unfreezing or closing an account, releasing a legal hold and card limit increases.
+  Freezing an account, placing a hold, blocking a card and lowering a card limit take effect at once.
 - **Reversals:** deposits, withdrawals, transfers (both legs) and fees from the last 30 days. Contra
   entries are posted with the original's value date; nothing is edited or deleted.
 - **Business days and value dates:** weekends and the bank holidays in `BANK_HOLIDAY` are not business
   days. Branch entries after 17:00 and external payments after 15:30 (bank time, America/New_York),
   or on a non-business day, are value-dated the next business day. Payments are sent on their value date.
-- **Holds:** active holds reduce the available balance.
+- **Holds:** active holds reduce the available balance. Manual (branch) holds can be released by the
+  branch; legal holds need approval; card holds are released by settlement or expiry.
+- **Accounts:** an account can only be closed with a zero balance and no legal or manual holds. On
+  closure its cards are blocked.
+- **KYC:** new customers start PENDING; accounts can only be opened for VERIFIED customers.
 - **Fees:** overdraft fee 35.00 per withdrawal into overdraft. Monthly maintenance fee 5.00 on current
   accounts below 1,000.00, plus 0.50 per customer transaction above 20 a month. External payment fee 1.50.
 - **Term deposits:** 3/6/12/24 months at 3.00/3.75/4.50/5.00%. Minimum 1,000.00. Breaking early pays
@@ -170,6 +183,8 @@ curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
   authorisations expire after 7 days. ATM withdrawals are debited immediately.
 - **Tills:** branch cash is recorded against the teller's open till. Variances at close are journalled
   to GL 5900. Not enforced yet (`cbs.tills.enforce=false`).
+- **Large payments:** external payments of 5,000.00 or more are HELD (nothing debited) until approved,
+  then continue as below; rejected ones end as REJECTED. Standing orders are not held.
 - **Clearing simulator:** external payments go PENDING, then SENT on their value date, then SETTLED
   about 2 minutes later. Payments to account numbers ending in `000` come back as RETURNED (R02), and so
   do payments whose settlement date is not a banking day; the amount is refunded, the fee is not.
