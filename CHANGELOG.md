@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.9.0 (2026-11-09)
+- Account servicing screen: freeze, unfreeze and closure, overdraft requests, holds and cards per
+  account. Unfreeze, closure and legal hold release go through maker-checker (CBS-2463, BO-2026-31).
+- KYC verification by a second officer; customer screen (CBS-2468, CMP-2026-09).
+- External payments of 5,000.00 or more held for approval; card limit increases need approval
+  (CBS-2474, FR-2026-12).
+
 ## 4.8.0 (2026-09-29)
 - Business-day calendar (bank holidays), branch and clearing cut-offs, value dates on ledger entries
   and external payments (CBS-2410).
