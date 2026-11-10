@@ -132,6 +132,8 @@ public final class Views {
         m.put("bankCode", b.getBankCode());
         m.put("accountNumber", b.getAccountNumber());
         m.put("accountName", b.getAccountName());
+        m.put("activeFrom", DateUtil.formatDateTime(b.getActiveFrom()));
+        m.put("coolingOff", b.isCoolingOff());
         return m;
     }
 

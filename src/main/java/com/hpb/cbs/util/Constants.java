@@ -30,6 +30,10 @@ public class Constants {
     // payments
     public static final BigDecimal EXTERNAL_PAYMENT_FEE = new BigDecimal("1.50");
 
+    // new payees (CBS-2491, FR-2026-15): small payments only for the first 24 hours
+    public static final int PAYEE_COOLING_OFF_HOURS = 24;
+    public static final BigDecimal NEW_PAYEE_LIMIT = new BigDecimal("500.00");
+
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";
     public static final String CHANNEL_BATCH = "BATCH";
