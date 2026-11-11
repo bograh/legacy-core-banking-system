@@ -8,6 +8,7 @@
             <a href="${pageContext.request.contextPath}/payments">Payments</a>
             <a href="${pageContext.request.contextPath}/payees">Payees</a>
             <a href="${pageContext.request.contextPath}/standing-orders">Standing orders</a>
+            <a href="${pageContext.request.contextPath}/cards">Cards</a>
         <% } %>
         <% if (request.isUserInRole("TELLER") || request.isUserInRole("ADMIN")) { %>
             <a href="${pageContext.request.contextPath}/teller">Teller</a>

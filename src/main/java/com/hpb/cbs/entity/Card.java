@@ -12,6 +12,7 @@ import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Date;
 
 /**
@@ -27,6 +28,9 @@ public class Card {
     public static final String STATUS_INACTIVE = "INACTIVE";
     public static final String STATUS_ACTIVE = "ACTIVE";
     public static final String STATUS_BLOCKED = "BLOCKED";
+    /** reported lost or stolen by the cardholder; permanent, a replacement is issued (CBS-2494) */
+    public static final String STATUS_LOST = "LOST";
+    public static final String FROZEN_BY_CARDHOLDER = "Frozen by cardholder";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -59,6 +63,20 @@ public class Card {
     @Temporal(TemporalType.DATE)
     private Date issuedDate;
 
+    /** null for cards issued before 4.10, which allow online purchases */
+    private Boolean onlineEnabled;
+
+    private LocalDate travelFrom;
+
+    private LocalDate travelTo;
+
+    @Column(length = 100)
+    private String travelNote;
+
+    /** card number of the replacement, once reported lost */
+    @Column(length = 19)
+    private String replacedBy;
+
     public String getMaskedNumber() {
         if (cardNumber == null || cardNumber.length() < 4) {
             return cardNumber;
@@ -84,4 +102,20 @@ public class Card {
     public void setBlockReason(String blockReason) { this.blockReason = blockReason; }
     public Date getIssuedDate() { return issuedDate; }
     public void setIssuedDate(Date issuedDate) { this.issuedDate = issuedDate; }
+
+    public boolean isOnlineEnabled() { return onlineEnabled == null || onlineEnabled; }
+    public Boolean getOnlineEnabled() { return onlineEnabled; }
+    public void setOnlineEnabled(Boolean onlineEnabled) { this.onlineEnabled = onlineEnabled; }
+    public LocalDate getTravelFrom() { return travelFrom; }
+    public void setTravelFrom(LocalDate travelFrom) { this.travelFrom = travelFrom; }
+    public LocalDate getTravelTo() { return travelTo; }
+    public void setTravelTo(LocalDate travelTo) { this.travelTo = travelTo; }
+    public String getTravelNote() { return travelNote; }
+    public void setTravelNote(String travelNote) { this.travelNote = travelNote; }
+    public String getReplacedBy() { return replacedBy; }
+    public void setReplacedBy(String replacedBy) { this.replacedBy = replacedBy; }
+
+    public boolean isFrozenByCardholder() {
+        return STATUS_BLOCKED.equals(status) && FROZEN_BY_CARDHOLDER.equals(blockReason);
+    }
 }
