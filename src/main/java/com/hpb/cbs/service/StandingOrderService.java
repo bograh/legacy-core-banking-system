@@ -165,4 +165,69 @@ public class StandingOrderService {
         }
         return total;
     }
+
+    // ------------------------------------------------- customer changes (CBS-2491)
+
+    public StandingOrder pause(StandingOrder so) {
+        if (!StandingOrder.ACTIVE.equals(so.getStatus())) {
+            throw new BankingException("Only active standing orders can be paused");
+        }
+        so.setStatus(StandingOrder.PAUSED);
+        auditService.log("STANDING_ORDER_PAUSED", "ACCOUNT", so.getFromAccount().getId(), "SO " + so.getId());
+        return standingOrderRepository.save(so);
+    }
+
+    /**
+     * Payments missed while paused are not made up; the order picks up from its next run date.
+     */
+    public StandingOrder resume(StandingOrder so) {
+        if (!StandingOrder.PAUSED.equals(so.getStatus())) {
+            throw new BankingException("Standing order " + so.getId() + " is not paused");
+        }
+        LocalDate today = LocalDate.now();
+        LocalDate next = runDate(YearMonth.from(today), so.getDayOfMonth());
+        if (next.isBefore(today)) {
+            next = runDate(YearMonth.from(today).plusMonths(1), so.getDayOfMonth());
+        }
+        so.setNextRunDate(next);
+        so.setFailureCount(0);
+        so.setStatus(so.getEndDate() != null && next.isAfter(so.getEndDate()) ? StandingOrder.COMPLETED
+                : StandingOrder.ACTIVE);
+        auditService.log("STANDING_ORDER_RESUMED", "ACCOUNT", so.getFromAccount().getId(),
+                "SO " + so.getId() + " next run " + next);
+        return standingOrderRepository.save(so);
+    }
+
+    public StandingOrder amend(StandingOrder so, BigDecimal amount, Integer dayOfMonth, String endDate) {
+        if (StandingOrder.CANCELLED.equals(so.getStatus()) || StandingOrder.COMPLETED.equals(so.getStatus())) {
+            throw new BankingException("Standing order " + so.getId() + " is " + so.getStatus());
+        }
+        StringBuilder changes = new StringBuilder();
+        if (amount != null) {
+            if (amount.signum() <= 0) {
+                throw new BankingException("Amount must be positive");
+            }
+            changes.append(" amount ").append(so.getAmount()).append("->").append(amount);
+            so.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+        }
+        if (dayOfMonth != null && dayOfMonth != so.getDayOfMonth()) {
+            if (dayOfMonth < 1 || dayOfMonth > 31) {
+                throw new BankingException("dayOfMonth must be 1-31");
+            }
+            changes.append(" day ").append(so.getDayOfMonth()).append("->").append(dayOfMonth);
+            so.setDayOfMonth(dayOfMonth);
+            LocalDate today = LocalDate.now();
+            LocalDate next = runDate(YearMonth.from(so.getNextRunDate()), dayOfMonth);
+            if (next.isBefore(today)) {
+                next = runDate(YearMonth.from(today).plusMonths(1), dayOfMonth);
+            }
+            so.setNextRunDate(next);
+        }
+        if (endDate != null) {
+            so.setEndDate(StringUtils.isBlank(endDate) ? null : LocalDate.parse(endDate));
+            changes.append(" end ").append(so.getEndDate());
+        }
+        auditService.log("STANDING_ORDER_AMENDED", "ACCOUNT", so.getFromAccount().getId(), "SO " + so.getId() + changes);
+        return standingOrderRepository.save(so);
+    }
 }

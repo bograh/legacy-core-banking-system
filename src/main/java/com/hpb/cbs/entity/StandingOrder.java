@@ -23,6 +23,7 @@ public class StandingOrder {
     public static final String CANCELLED = "CANCELLED";
     public static final String FAILED = "FAILED";
     public static final String COMPLETED = "COMPLETED";
+    public static final String PAUSED = "PAUSED";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

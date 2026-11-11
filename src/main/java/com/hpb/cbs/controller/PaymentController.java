@@ -22,10 +22,12 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +72,15 @@ public class PaymentController {
         }
         return new ResponseEntity<Map<String, Object>>(Views.beneficiary(paymentService.addBeneficiary(customer, request)),
                 HttpStatus.CREATED);
+    }
+
+    @PutMapping("/api/beneficiaries/{id}")
+    public Map<String, Object> updateBeneficiary(@PathVariable Long id, @RequestBody BeneficiaryRequest request) {
+        Beneficiary b = paymentService.findBeneficiary(id);
+        if (!SecurityUtils.canActFor(b.getCustomer())) {
+            throw new AccessDeniedException("Not your beneficiary");
+        }
+        return Views.beneficiary(paymentService.updateBeneficiary(b, request));
     }
 
     @DeleteMapping("/api/beneficiaries/{id}")
@@ -143,5 +154,32 @@ public class PaymentController {
             throw new AccessDeniedException("Not your standing order");
         }
         return Views.standingOrder(standingOrderService.cancel(so));
+    }
+
+    @PostMapping("/api/standing-orders/{id}/pause")
+    public Map<String, Object> pauseStandingOrder(@PathVariable Long id) {
+        return Views.standingOrder(standingOrderService.pause(ownStandingOrder(id)));
+    }
+
+    @PostMapping("/api/standing-orders/{id}/resume")
+    public Map<String, Object> resumeStandingOrder(@PathVariable Long id) {
+        return Views.standingOrder(standingOrderService.resume(ownStandingOrder(id)));
+    }
+
+    /** body: any of amount, dayOfMonth, endDate ("" clears it) */
+    @PutMapping("/api/standing-orders/{id}")
+    public Map<String, Object> amendStandingOrder(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        StandingOrder so = ownStandingOrder(id);
+        BigDecimal amount = body.get("amount") == null ? null : new BigDecimal(body.get("amount"));
+        Integer day = body.get("dayOfMonth") == null ? null : Integer.valueOf(body.get("dayOfMonth"));
+        return Views.standingOrder(standingOrderService.amend(so, amount, day, body.get("endDate")));
+    }
+
+    private StandingOrder ownStandingOrder(Long id) {
+        StandingOrder so = standingOrderService.find(id);
+        if (!accountService.canAccess(so.getFromAccount())) {
+            throw new AccessDeniedException("Not your standing order");
+        }
+        return so;
     }
 }

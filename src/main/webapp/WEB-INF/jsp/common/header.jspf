@@ -4,6 +4,11 @@
     <span class="bank"><c:out value="${empty bankName ? 'Harbor Point Bank' : bankName}"/></span> &nbsp;|&nbsp; Core Banking
     <span style="float:right">
         <a href="${pageContext.request.contextPath}/dashboard">Dashboard</a>
+        <% if (request.isUserInRole("CUSTOMER")) { %>
+            <a href="${pageContext.request.contextPath}/payments">Payments</a>
+            <a href="${pageContext.request.contextPath}/payees">Payees</a>
+            <a href="${pageContext.request.contextPath}/standing-orders">Standing orders</a>
+        <% } %>
         <% if (request.isUserInRole("TELLER") || request.isUserInRole("ADMIN")) { %>
             <a href="${pageContext.request.contextPath}/teller">Teller</a>
             <a href="${pageContext.request.contextPath}/teller/customers">Customers</a>
