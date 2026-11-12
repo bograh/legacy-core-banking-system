@@ -4,11 +4,9 @@ import com.hpb.cbs.dao.AccountDao;
 import com.hpb.cbs.dao.TransactionDao;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountType;
-import com.hpb.cbs.entity.TransactionType;
 import com.hpb.cbs.util.Constants;
 import com.hpb.cbs.util.DateUtil;
 import com.hpb.cbs.util.FeeSchedule;
-import com.hpb.cbs.util.LedgerUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +42,9 @@ public class FeeService {
     @Autowired
     private FeeSchedule feeSchedule;
 
+    @Autowired
+    private FeeArrearsService feeArrearsService;
+
     @Transactional
     public int chargeMonthlyFees(Date runDate) {
         Calendar cal = Calendar.getInstance();
@@ -67,10 +68,7 @@ public class FeeService {
                 fee = fee.add(PER_ITEM_FEE.multiply(BigDecimal.valueOf(excess)));
             }
             if (fee.signum() > 0) {
-                a.setBalance(a.getBalance().subtract(fee));
-                accountDao.save(a);
-                transactionDao.save(LedgerUtil.newEntry(a, TransactionType.FEE, fee,
-                        "Monthly account fee " + period, Constants.CHANNEL_BATCH));
+                feeArrearsService.charge(a, fee, "Monthly account fee " + period);
                 charged++;
             }
         }

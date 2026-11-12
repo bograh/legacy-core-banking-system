@@ -58,6 +58,9 @@ public class ApprovalService {
     private TermDepositService termDepositService;
 
     @Autowired
+    private DormancyService dormancyService;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -152,6 +155,8 @@ public class ApprovalService {
                 paymentService.releaseHeld((String) readMap(req).get("paymentRef"));
             } else if (ApprovalRequest.TYPE_TD_BREAK.equals(req.getRequestType())) {
                 termDepositService.breakEarly((String) readMap(req).get("depositNumber"));
+            } else if (ApprovalRequest.TYPE_REACTIVATION.equals(req.getRequestType())) {
+                dormancyService.reactivate(readMap(req));
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }

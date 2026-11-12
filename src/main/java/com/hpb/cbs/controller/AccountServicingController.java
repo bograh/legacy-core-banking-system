@@ -8,6 +8,8 @@ import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.AccountServicingService;
 import com.hpb.cbs.service.CardService;
+import com.hpb.cbs.service.DormancyService;
+import com.hpb.cbs.service.FeeArrearsService;
 import com.hpb.cbs.service.HoldService;
 import com.hpb.cbs.util.DateUtil;
 import com.hpb.cbs.utils.SecurityUtils;
@@ -48,6 +50,12 @@ public class AccountServicingController {
     @Autowired
     private CardService cardService;
 
+    @Autowired
+    private FeeArrearsService feeArrearsService;
+
+    @Autowired
+    private DormancyService dormancyService;
+
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
 
@@ -79,6 +87,7 @@ public class AccountServicingController {
         model.addAttribute("cards", cardService.forAccount(account));
         model.addAttribute("pending", servicingService.pendingFor(accountNumber));
         model.addAttribute("transactions", accountService.getRecentTransactions(accountNumber));
+        model.addAttribute("feeArrears", feeArrearsService.forAccount(account));
         return "teller/account";
     }
 
@@ -221,5 +230,33 @@ public class AccountServicingController {
 
     private static String back(String accountNumber) {
         return "redirect:/teller/accounts/" + accountNumber;
+    }
+
+    // --------------------------------------------- dormancy and fee arrears (CBS-2502)
+
+    @PostMapping("/{accountNumber}/reactivate")
+    public String reactivate(@PathVariable String accountNumber, @RequestParam String idChecked, RedirectAttributes ra) {
+        try {
+            ApprovalRequest a = dormancyService.requestReactivation(accountNumber, idChecked);
+            ra.addFlashAttribute("message", "Reactivation sent for approval (request #" + a.getId() + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return back(accountNumber);
+    }
+
+    @PostMapping("/{accountNumber}/arrears/{id}/waive")
+    public String waive(@PathVariable String accountNumber, @PathVariable Long id, @RequestParam String reason,
+                        RedirectAttributes ra) {
+        try {
+            if (StringUtils.isBlank(reason)) {
+                throw new BankingException("A reason is required");
+            }
+            feeArrearsService.waive(id, reason);
+            ra.addFlashAttribute("message", "Fee waived");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return back(accountNumber);
     }
 }
