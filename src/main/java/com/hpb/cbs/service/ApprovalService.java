@@ -55,6 +55,9 @@ public class ApprovalService {
     private PaymentService paymentService;
 
     @Autowired
+    private TermDepositService termDepositService;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -147,6 +150,8 @@ public class ApprovalService {
                 kycService.verified(readMap(req));
             } else if (ApprovalRequest.TYPE_LARGE_PAYMENT.equals(req.getRequestType())) {
                 paymentService.releaseHeld((String) readMap(req).get("paymentRef"));
+            } else if (ApprovalRequest.TYPE_TD_BREAK.equals(req.getRequestType())) {
+                termDepositService.breakEarly((String) readMap(req).get("depositNumber"));
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }
