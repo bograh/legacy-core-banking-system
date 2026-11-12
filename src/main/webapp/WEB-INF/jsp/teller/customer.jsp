@@ -94,7 +94,7 @@
             <table class="grid">
                 <tr><th>Loan</th><th>Product</th><th class="amount">Principal</th><th class="amount">Outstanding</th><th>Status</th></tr>
                 <c:forEach items="${loans}" var="l">
-                    <tr><td>${l.loanNumber}</td><td><c:out value="${l.product.name}"/></td><td class="amount">${l.principal}</td>
+                    <tr><td><a href="${ctx}/teller/loans/${l.loanNumber}">${l.loanNumber}</a></td><td><c:out value="${l.product.name}"/></td><td class="amount">${l.principal}</td>
                         <td class="amount">${l.outstandingPrincipal}</td><td>${l.status}</td></tr>
                 </c:forEach>
                 <c:if test="${empty loans}"><tr><td colspan="5">No loans.</td></tr></c:if>
@@ -103,12 +103,17 @@
         <div class="box col">
             <h3>Term deposits</h3>
             <table class="grid">
-                <tr><th>Deposit</th><th class="amount">Principal</th><th>Rate</th><th>Matures</th><th>Status</th></tr>
+                <tr><th>Deposit</th><th class="amount">Principal</th><th>Rate</th><th>Matures</th><th>Status</th><th></th></tr>
                 <c:forEach items="${termDeposits}" var="td">
                     <tr><td>${td.depositNumber}</td><td class="amount">${td.principal}</td><td>${td.annualRate}</td>
-                        <td><fmt:formatDate value="${td.maturityDate}" pattern="dd/MM/yyyy"/></td><td>${td.status}</td></tr>
+                        <td><fmt:formatDate value="${td.maturityDate}" pattern="dd/MM/yyyy"/></td><td>${td.status}</td>
+                        <td><c:if test="${td.status eq 'ACTIVE'}">
+                            <form method="post" action="${ctx}/teller/deposits/${td.depositNumber}/break" onsubmit="return confirm('Request early break? A second officer approves.')">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                <input type="submit" value="Break early"/>
+                            </form></c:if></td></tr>
                 </c:forEach>
-                <c:if test="${empty termDeposits}"><tr><td colspan="5">No term deposits.</td></tr></c:if>
+                <c:if test="${empty termDeposits}"><tr><td colspan="6">No term deposits.</td></tr></c:if>
             </table>
         </div>
     </div>

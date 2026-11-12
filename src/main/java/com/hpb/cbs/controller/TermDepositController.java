@@ -2,8 +2,10 @@ package com.hpb.cbs.controller;
 
 import com.hpb.cbs.dto.TermDepositRequest;
 import com.hpb.cbs.dto.Views;
+import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.entity.TermDeposit;
 import com.hpb.cbs.service.AccountService;
+import com.hpb.cbs.service.DepositServicingService;
 import com.hpb.cbs.service.TermDepositService;
 import com.hpb.cbs.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +33,9 @@ public class TermDepositController {
 
     @Autowired
     private AccountService accountService;
+
+    @Autowired
+    private DepositServicingService depositServicingService;
 
     @GetMapping("/rates")
     public Map<Integer, BigDecimal> rates() {
@@ -66,12 +71,19 @@ public class TermDepositController {
                 HttpStatus.CREATED);
     }
 
+    /**
+     * Since 4.10 an early break is a request for approval (CBS-2497); 202 with the request.
+     */
     @PostMapping("/{depositNumber}/break")
-    public Map<String, Object> breakDeposit(@PathVariable String depositNumber) {
+    public ResponseEntity<Map<String, Object>> breakDeposit(@PathVariable String depositNumber) {
         TermDeposit td = termDepositService.find(depositNumber);
         if (!SecurityUtils.canActFor(td.getCustomer())) {
             throw new AccessDeniedException("Not your deposit");
         }
-        return Views.termDeposit(termDepositService.breakEarly(depositNumber));
+        ApprovalRequest req = depositServicingService.requestBreak(depositNumber);
+        Map<String, Object> body = Views.termDeposit(td);
+        body.put("approvalId", req.getId());
+        body.put("approvalStatus", req.getStatus());
+        return new ResponseEntity<Map<String, Object>>(body, HttpStatus.ACCEPTED);
     }
 }

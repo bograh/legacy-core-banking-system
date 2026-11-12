@@ -21,6 +21,10 @@ public class Constants {
     public static final BigDecimal TD_MINIMUM = new BigDecimal("1000.00");
     public static final BigDecimal TD_EARLY_BREAK_PENALTY_RATE = new BigDecimal("0.0100");
 
+    // loans: early payoff (CBS-2497). Fee on the principal repaid early, waived in the last 3 months
+    public static final BigDecimal LOAN_EARLY_REPAYMENT_FEE_RATE = new BigDecimal("0.0100");
+    public static final int LOAN_EARLY_REPAYMENT_FEE_FREE_MONTHS = 3;
+
     // maker-checker (IA-2021-07)
     public static final BigDecimal APPROVAL_THRESHOLD = new BigDecimal("5000.00");
 
