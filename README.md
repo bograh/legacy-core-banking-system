@@ -223,4 +223,13 @@ src/main/resources
   legacy-context.xml   remaining XML bean definitions
   data.sql             H2 seed data
 src/main/webapp/WEB-INF/jsp   JSP views
+docs/
+  issues/              open production tickets
+  rca-template.md
+  migration-roadmap.md
 ```
+
+## Known issues
+
+See [`docs/issues/`](docs/issues/README.md). Use [`docs/rca-template.md`](docs/rca-template.md) for
+write-ups.
