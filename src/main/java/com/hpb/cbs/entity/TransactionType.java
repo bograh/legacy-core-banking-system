@@ -16,7 +16,10 @@ public enum TransactionType {
     EXTERNAL_RETURN(true),
     /** contra entries posted by a reversal (CBS-2415) */
     REVERSAL_DEBIT(false),
-    REVERSAL_CREDIT(true);
+    REVERSAL_CREDIT(true),
+    /** cheques paid in at a branch and cheques returned unpaid (CBS-2506) */
+    CHEQUE_DEPOSIT(true),
+    CHEQUE_RETURN(false);
 
     private final boolean credit;
 

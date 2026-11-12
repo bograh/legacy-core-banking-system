@@ -58,6 +58,8 @@ public class GeneralLedgerService {
         RULES.put(TransactionType.CARD, new String[]{GL_CUSTOMER_DEPOSITS, GL_CLEARING});
         RULES.put(TransactionType.EXTERNAL_OUT, new String[]{GL_CUSTOMER_DEPOSITS, GL_CLEARING});
         RULES.put(TransactionType.EXTERNAL_RETURN, new String[]{GL_CLEARING, GL_CUSTOMER_DEPOSITS});
+        RULES.put(TransactionType.CHEQUE_DEPOSIT, new String[]{GL_CLEARING, GL_CUSTOMER_DEPOSITS});
+        RULES.put(TransactionType.CHEQUE_RETURN, new String[]{GL_CUSTOMER_DEPOSITS, GL_CLEARING});
     }
 
     @Autowired
