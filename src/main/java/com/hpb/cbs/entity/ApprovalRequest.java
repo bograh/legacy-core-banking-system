@@ -30,6 +30,7 @@ public class ApprovalRequest {
     public static final String TYPE_LARGE_PAYMENT = "LARGE_PAYMENT";
     public static final String TYPE_CARD_LIMIT = "CARD_LIMIT";
     public static final String TYPE_TD_BREAK = "TD_BREAK";
+    public static final String TYPE_REACTIVATION = "REACTIVATION";
 
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";
