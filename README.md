@@ -233,3 +233,8 @@ docs/
 
 See [`docs/issues/`](docs/issues/README.md). Use [`docs/rca-template.md`](docs/rca-template.md) for
 write-ups.
+
+## Answer key
+
+Encrypted answers for the open issues are in `answer-key/` (see `answer-key/README.md`). Only open
+it once you've finished your investigation.
