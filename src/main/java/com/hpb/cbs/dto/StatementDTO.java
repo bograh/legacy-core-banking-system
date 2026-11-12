@@ -25,6 +25,8 @@ public class StatementDTO {
     private int transactionCount;
     private List<StatementLineDTO> lines = new ArrayList<StatementLineDTO>();
     private Date generatedAt;
+    /** downloaded statements only (CBS-2494) */
+    private BigDecimal openingBalance;
 
     public String getAccountNumber() { return accountNumber; }
     public void setAccountNumber(String accountNumber) { this.accountNumber = accountNumber; }
@@ -48,4 +50,6 @@ public class StatementDTO {
     public void setLines(List<StatementLineDTO> lines) { this.lines = lines; }
     public Date getGeneratedAt() { return generatedAt; }
     public void setGeneratedAt(Date generatedAt) { this.generatedAt = generatedAt; }
+    public BigDecimal getOpeningBalance() { return openingBalance; }
+    public void setOpeningBalance(BigDecimal openingBalance) { this.openingBalance = openingBalance; }
 }

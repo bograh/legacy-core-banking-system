@@ -10,6 +10,7 @@
 <body>
 <%@ include file="common/header.jspf" %>
 <div class="content">
+    <%@ include file="common/messages.jspf" %>
     <div class="box">
         <h3>Account ${account.accountNumber}</h3>
         <table>
@@ -35,6 +36,12 @@
         <form method="get" action="${pageContext.request.contextPath}/accounts/${account.accountNumber}/statement">
             From <input type="date" name="from"/> To <input type="date" name="to"/>
             <input type="submit" value="View statement"/>
+        </form>
+        <form method="get" action="${pageContext.request.contextPath}/accounts/${account.accountNumber}/statement/download" style="margin-top:8px">
+            Download from <input type="date" name="from" required/> to <input type="date" name="to" required/>
+            <button type="submit" name="format" value="csv">CSV</button>
+            <button type="submit" name="format" value="print">Printable (PDF)</button>
+            <span class="hint">&nbsp;whole days, bank time (New York); up to a year</span>
         </form>
     </div>
 
