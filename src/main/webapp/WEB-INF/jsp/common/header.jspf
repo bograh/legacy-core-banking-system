@@ -11,6 +11,7 @@
             <a href="${pageContext.request.contextPath}/cards">Cards</a>
             <a href="${pageContext.request.contextPath}/loans">Loans</a>
             <a href="${pageContext.request.contextPath}/deposits">Deposits</a>
+            <a href="${pageContext.request.contextPath}/bulk-payments">Bulk</a>
         <% } %>
         <% if (request.isUserInRole("TELLER") || request.isUserInRole("ADMIN")) { %>
             <a href="${pageContext.request.contextPath}/teller">Teller</a>
@@ -18,6 +19,7 @@
             <a href="${pageContext.request.contextPath}/teller/approvals">Approvals</a>
             <a href="${pageContext.request.contextPath}/teller/loans">Loans</a>
             <a href="${pageContext.request.contextPath}/teller/cheques">Cheques</a>
+            <a href="${pageContext.request.contextPath}/bulk-payments">Bulk</a>
             <a href="${pageContext.request.contextPath}/teller/till">Till</a>
         <% } %>
         <% if (request.isUserInRole("ADMIN")) { %>

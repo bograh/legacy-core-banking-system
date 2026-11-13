@@ -61,6 +61,9 @@ public class ApprovalService {
     private DormancyService dormancyService;
 
     @Autowired
+    private BulkPaymentService bulkPaymentService;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -125,6 +128,8 @@ public class ApprovalService {
             kycService.rejected(readMap(req), comment);
         } else if (ApprovalRequest.TYPE_LARGE_PAYMENT.equals(req.getRequestType())) {
             paymentService.rejectHeld((String) readMap(req).get("paymentRef"), comment);
+        } else if (ApprovalRequest.TYPE_BULK_PAYMENT.equals(req.getRequestType())) {
+            bulkPaymentService.rejected((String) readMap(req).get("batchRef"), comment);
         }
         auditService.log("APPROVAL_REJECTED", "APPROVAL", req.getId(), req.getRequestType() + ": " + comment);
         return approvalRequestRepository.save(req);
@@ -157,6 +162,8 @@ public class ApprovalService {
                 termDepositService.breakEarly((String) readMap(req).get("depositNumber"));
             } else if (ApprovalRequest.TYPE_REACTIVATION.equals(req.getRequestType())) {
                 dormancyService.reactivate(readMap(req));
+            } else if (ApprovalRequest.TYPE_BULK_PAYMENT.equals(req.getRequestType())) {
+                bulkPaymentService.approved((String) readMap(req).get("batchRef"));
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }

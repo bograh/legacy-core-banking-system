@@ -367,4 +367,38 @@ public class PaymentService {
                     + " are available from " + DateUtil.formatDateTime(b.getActiveFrom()));
         }
     }
+
+    // ------------------------------------------------------- bulk payments (CBS-2511)
+
+    /**
+     * One line of an approved bulk file, to a payee that need not be saved as a beneficiary. The batch
+     * was approved as a whole, so the line itself is not held for approval.
+     */
+    @Transactional
+    public ExternalPayment sendBulkLine(String fromAccount, String bankCode, String accountNumber, String name,
+                                        BigDecimal amount, String reference, String requestId, String initiatedBy) {
+        Account from = accountService.getActiveAccount(fromAccount);
+        BigDecimal fee = Constants.BULK_PAYMENT_FEE;
+        if (accountService.getSpendingPower(from).compareTo(amount.add(fee)) < 0) {
+            throw new InsufficientFundsException(from.getAccountNumber());
+        }
+        Date now = new Date();
+        LocalDate valueDate = calendar.paymentValueDate(now);
+        debit(from, amount, fee, describe(name, bankCode, accountNumber, reference), valueDate);
+        ExternalPayment p = new ExternalPayment();
+        p.setPaymentRef("EXP" + LedgerUtil.randomDigits(12));
+        p.setRequestId(requestId);
+        p.setFromAccount(from);
+        p.setBankCode(bankCode);
+        p.setBeneficiaryAccount(accountNumber);
+        p.setBeneficiaryName(name);
+        p.setAmount(amount);
+        p.setFee(fee);
+        p.setReference(reference);
+        p.setStatus(ExternalPayment.PENDING);
+        p.setCreatedBy(initiatedBy);
+        p.setCreatedAt(now);
+        p.setValueDate(valueDate);
+        return paymentRepository.save(p);
+    }
 }
