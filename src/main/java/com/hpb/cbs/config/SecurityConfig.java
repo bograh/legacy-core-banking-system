@@ -1,5 +1,7 @@
 package com.hpb.cbs.config;
 
+import com.hpb.cbs.service.StaffDirectory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -18,6 +20,10 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig extends WebSecurityConfigurerAdapter {
+
+    /** staff users managed in the application (CBS-2519) */
+    @Autowired
+    private StaffDirectory staffDirectory;
 
     @Override
     protected void configure(AuthenticationManagerBuilder auth) throws Exception {
@@ -40,6 +46,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 .and()
                 .withUser("cardnet").password("{noop}cardnet123").roles("NETWORK");
         // .withUser("batch").password("{noop}batch").roles("BATCH")  // removed with Quartz
+        auth.userDetailsService(staffDirectory).passwordEncoder(staffDirectory.passwordEncoder());
     }
 
     @Override
