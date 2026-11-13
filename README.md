@@ -42,6 +42,23 @@ mvn spring-boot:run -Dspring-boot.run.profiles=mysql
 mysql -u cbs -p cbs < db/mysql/seed-mysql.sql
 ```
 
+### UAT profile (production-sized data)
+
+The dev profile resets a small in-memory database on every start. UAT is a persistent H2 file
+database with a production-sized, masked dataset: ~20k customers, ~30k accounts, ~1.4M ledger rows,
+loans, term deposits, cards and a year of payments, including the data-quality problems found in
+production (migrated mainframe records, duplicates, legacy statuses). It is **not** reset when the
+application restarts.
+
+```bash
+ops/uat/refresh-uat-db.sh                              # build data/uat/cbs.mv.db (5-10 min, destructive)
+mvn spring-boot:run -Dspring-boot.run.profiles=uat     # run against it
+python3 ops/traffic/branch_traffic.py                  # optional: live teller and card traffic
+```
+
+Read [`docs/ops/uat-runbook.md`](docs/ops/uat-runbook.md) first. The batch jobs run on their real
+schedules, and changes you make stay until the next refresh.
+
 ## Users (dev only)
 
 | Username | Password | Roles | Notes |
@@ -219,12 +236,19 @@ src/main/java/com/hpb/cbs
   service/
   util/  utils/ static helpers
 src/main/resources
-  application.properties, application-mysql.properties
+  application.properties, application-mysql.properties, application-uat.properties
   legacy-context.xml   remaining XML bean definitions
   data.sql             H2 seed data
 src/main/webapp/WEB-INF/jsp   JSP views
+db/
+  mysql/               manual MySQL seed (out of date)
+  uat/                 UAT schema (DBA-owned) and volume dataset
+ops/
+  uat/                 UAT database refresh
+  traffic/             synthetic branch / card traffic for UAT
 docs/
   issues/              open production tickets
+  ops/                 runbooks
   rca-template.md
   migration-roadmap.md
 ```

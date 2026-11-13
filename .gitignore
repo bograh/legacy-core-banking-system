@@ -8,3 +8,6 @@ target/
 logs/
 *.db
 .DS_Store
+
+# UAT database (ops/uat/refresh-uat-db.sh)
+data/
