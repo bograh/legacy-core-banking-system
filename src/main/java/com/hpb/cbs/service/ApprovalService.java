@@ -67,6 +67,9 @@ public class ApprovalService {
     private AmlCaseService amlCaseService;
 
     @Autowired
+    private StaffDirectory staffDirectory;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -104,6 +107,11 @@ public class ApprovalService {
         String checker = SecurityUtils.currentUsername();
         if (req.getMakerUsername() == checker) {
             throw new BankingException("Maker cannot approve their own request");
+        }
+        BigDecimal limit = staffDirectory.approvalLimit(req.getMakerUsername());
+        if (limit != null && req.getAmount() != null && req.getAmount().compareTo(limit) > 0) {
+            throw new BankingException("Request " + id + " is for " + req.getAmount() + ", above your approval limit of "
+                    + limit);
         }
         execute(req, checker);
         req.setStatus(ApprovalRequest.APPROVED);
