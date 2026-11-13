@@ -32,6 +32,7 @@ public class ApprovalRequest {
     public static final String TYPE_TD_BREAK = "TD_BREAK";
     public static final String TYPE_REACTIVATION = "REACTIVATION";
     public static final String TYPE_BULK_PAYMENT = "BULK_PAYMENT";
+    public static final String TYPE_SAR_FILING = "SAR_FILING";
 
     public static final String PENDING = "PENDING";
     public static final String APPROVED = "APPROVED";

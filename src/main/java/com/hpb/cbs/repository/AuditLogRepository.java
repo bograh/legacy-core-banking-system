@@ -12,4 +12,8 @@ public interface AuditLogRepository extends CrudRepository<AuditLog, Long> {
     List<AuditLog> findByEntityTypeAndEntityIdOrderByTimestampDesc(String entityType, Long entityId);
 
     List<AuditLog> findByUsernameOrderByTimestampDesc(String username);
+
+    List<AuditLog> findTop1000ByIdGreaterThanAndActionInOrderByIdAsc(Long id, List<String> actions);
+
+    AuditLog findTopByOrderByIdDesc();
 }
