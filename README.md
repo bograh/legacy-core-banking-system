@@ -54,6 +54,9 @@ mysql -u cbs -p cbs < db/mysql/seed-mysql.sql
 | mgarcia | password | CUSTOMER | Maria Garcia: 1002003006 |
 | atlasops | password | CUSTOMER | Atlas Logistics Ltd: 1002003005 (about 4,000 transactions) |
 | cardnet | cardnet123 | NETWORK | card network simulator; may only call `/api/network/**` |
+| sowusu | Welcome2026 | TELLER, SUPERVISOR | staff user in `STAFF_USER` (4.10); approval limit 100,000 |
+| nadjei / lbaptiste | Welcome2026 | TELLER | staff users; limits 10,000 / 25,000 |
+| cfrimpong | Welcome2026 | ADMIN, TELLER | staff user; MLRO, approves SARs |
 
 Seeded extras: debit cards for jdoe (`4000123412341234`), kmensah (`4000567856785678`) and asmith
 (blocked); term deposits for jdoe and asmith; a legal hold on 1002003007; two beneficiaries and a
@@ -111,6 +114,13 @@ curl -u jdoe:password -H 'Content-Type: application/json' \
      localhost:8080/api/payments/external
 curl -u jdoe:password -H 'Content-Type: application/json' \
      -d '{"fromAccount":"1002003002","toAccount":"1002003001","amount":100,"dayOfMonth":31}' localhost:8080/api/standing-orders
+curl -u jdoe:password -X PUT -H 'Content-Type: application/json' -d '{"nickname":"Landlord"}' localhost:8080/api/beneficiaries/1
+curl -u jdoe:password -X POST localhost:8080/api/standing-orders/1/pause            # and /resume
+curl -u jdoe:password -X PUT -H 'Content-Type: application/json' -d '{"amount":"120","dayOfMonth":"15"}' \
+     localhost:8080/api/standing-orders/1
+curl -u kmensah:password "localhost:8080/api/loans/LN20261107/payoff-quote?date=2026-12-01"
+curl -u kmensah:password -X POST -H 'Content-Type: application/json' -d '{}' localhost:8080/api/loans/LN20261107/payoff
+curl -u jdoe:password -X POST localhost:8080/api/term-deposits/TD10460391/break                 # approval (202)
 
 # staff
 curl -u teller1:teller123 localhost:8080/api/customers
@@ -155,13 +165,32 @@ curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
 | `/admin/aml` | ADMIN | AML alert review |
 | `/admin/eod` | ADMIN | run end of day, reconciliation, trial balance |
 | `/admin/recon` | ADMIN | daily reconciliation runs and open breaks |
+| `/admin/aml/cases` | ADMIN | AML cases: investigation notes, closure, SAR requests |
+| `/admin/staff` | ADMIN | staff users: roles, approval limits, lock/unlock, password reset |
+| `/admin/reports` | ADMIN | trial balance, liquidity, loan arrears ageing, dormant balances (CSV) |
+| `/teller/loans`, `/teller/loans/{n}` | TELLER, ADMIN | loan list, schedule, repayment, payoff quote |
+| `/teller/cheques` | TELLER, ADMIN | pay in cheques, returns; clearing run (ADMIN) |
+| `/payments`, `/payees` | CUSTOMER | pay a payee, payment history, manage payees |
+| `/standing-orders` | CUSTOMER | set up, change, pause, resume, cancel standing orders |
+| `/cards` | CUSTOMER | freeze/unfreeze, lost or stolen, online purchases, travel notice |
+| `/loans`, `/loans/{n}` | CUSTOMER | repayments preview, apply, repay, pay off early |
+| `/deposits` | CUSTOMER | open, maturity instruction, ask to break early |
+| `/bulk-payments` | CUSTOMER (staff: view) | upload a CSV of payments, track and retry files |
+| `/messages` | CUSTOMER | alerts inbox and alert settings |
+| `/accounts/{n}/statement/download` | owner, staff | statement as CSV or printable page (`format=csv|print`) |
 
 ## Business rules (summary)
 
 - **Approvals:** a second member of staff (maker-checker) must approve: cash withdrawals and external
   payments of 5,000.00 or more, overdraft limit changes, loan applications, reversals, KYC verification
   of new customers, unfreezing or closing an account, releasing a legal hold and card limit increases.
-  Freezing an account, placing a hold, blocking a card and lowering a card limit take effect at once.
+  Since 4.10 also: breaking a term deposit early, reactivating a dormant account, bulk payment files
+  and SAR filing (ADMIN only). Freezing an account, placing a hold, blocking a card and lowering a card
+  limit take effect at once.
+- **Approval limits (4.10):** the approver's limit must cover the request amount: teller 10,000.00,
+  supervisor 100,000.00, admin no limit; can be set per staff user.
+- **Staff users (4.10):** temporary password on creation or reset, changed at first login; 5 wrong
+  passwords lock the account.
 - **Reversals:** deposits, withdrawals, transfers (both legs) and fees from the last 30 days. Contra
   entries are posted with the original's value date; nothing is edited or deleted.
 - **Business days and value dates:** weekends and the bank holidays in `BANK_HOLIDAY` are not business
@@ -189,7 +218,23 @@ curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
   about 2 minutes later. Payments to account numbers ending in `000` come back as RETURNED (R02), and so
   do payments whose settlement date is not a banking day; the amount is refunded, the fee is not.
 - **AML:** alert on any single cash transaction of 10,000.00 or more, and on 3 or more cash deposits
-  totalling 10,000.00 or more within 24 hours.
+  totalling 10,000.00 or more within 24 hours. Alerts can be escalated into a case per account;
+  a SAR needs MLRO (ADMIN) approval.
+- **New payees (4.10):** payments of more than 500.00 to a payee are refused for 24 hours after it is
+  added. Payees added before 4.10 are not affected.
+- **Statements (4.10):** downloads cover whole days in bank time with an opening balance; up to a year.
+- **Loan payoff (4.10):** instalments due + principal not yet due + interest since the last
+  instalment date + 1% early repayment fee (none when 3 or fewer instalments remain).
+- **Cheques (4.10):** credited when paid in, held until the funds-available date (3 days). Returned
+  cheques are debited with a 15.00 fee. Simulator: cheques drawn on accounts ending `000` are returned
+  on the third business day.
+- **Bulk payments (4.10):** CSV up to 500 lines, approved as a whole, paid line by line; stops at the
+  first line that fails and can be retried. 0.50 per external line.
+- **Fee arrears (4.10):** fees the account cannot cover are recorded and collected from later credits.
+- **Dormancy (4.10):** no branch or online activity for 12 months makes an active account DORMANT;
+  reactivation needs ID and approval. Dormant 5 years with a balance: reported as unclaimed.
+- **Cards (4.10):** cardholders can freeze/unfreeze (not bank blocks), report lost (replacement with
+  the same limit) and switch online (ECOM) purchases off.
 
 ## Batch jobs
 
@@ -199,7 +244,11 @@ curl -u admin:admin123 localhost:8080/api/admin/calendar?year=2026
 | Monthly fees | 00:15 on the 1st | `cbs.fees.cron` |
 | Term deposit maturity | 01:00 daily | `cbs.td.maturity.cron` |
 | Loan arrears | 02:00 daily | `cbs.loans.arrears.cron` |
-| Dormancy report | 02:30 daily | `cbs.dormancy.cron` |
+| Dormancy (flags DORMANT) | 02:30 daily | `cbs.dormancy.cron`, `cbs.dormancy.flag-accounts` |
+| Fee arrears collection | every 30 minutes | `cbs.fees.arrears.cron` |
+| Cheque clearing | 07:00 daily | `cbs.cheques.cron` |
+| Bulk payments | every 2 minutes | `cbs.bulk.cron` |
+| Customer alerts | every minute | `cbs.alerts.cron` |
 | Standing orders | 06:00 daily | `cbs.standing-orders.cron` |
 | Clearing simulator | every 2 minutes | `cbs.clearing.cron` |
 | End of day / GL | 23:30 daily | `cbs.eod.cron` |
