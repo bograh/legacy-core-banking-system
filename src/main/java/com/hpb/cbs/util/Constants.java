@@ -38,6 +38,10 @@ public class Constants {
     public static final int PAYEE_COOLING_OFF_HOURS = 24;
     public static final BigDecimal NEW_PAYEE_LIMIT = new BigDecimal("500.00");
 
+    // bulk payments (CBS-2511)
+    public static final BigDecimal BULK_PAYMENT_FEE = new BigDecimal("0.50");
+    public static final int BULK_MAX_LINES = 500;
+
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";
     public static final String CHANNEL_BATCH = "BATCH";
