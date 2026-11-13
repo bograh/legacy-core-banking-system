@@ -28,6 +28,8 @@ public class AccountHold {
     public static final String TYPE_MANUAL = "MANUAL";
     /** card authorisation awaiting settlement (CBS-2421); placed and released by the system */
     public static final String TYPE_CARD = "CARD";
+    /** cheque deposit awaiting clearing (CBS-2506); placed and released by the system */
+    public static final String TYPE_CHEQUE = "CHEQUE";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

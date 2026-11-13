@@ -17,6 +17,7 @@
             <a href="${pageContext.request.contextPath}/teller/customers">Customers</a>
             <a href="${pageContext.request.contextPath}/teller/approvals">Approvals</a>
             <a href="${pageContext.request.contextPath}/teller/loans">Loans</a>
+            <a href="${pageContext.request.contextPath}/teller/cheques">Cheques</a>
             <a href="${pageContext.request.contextPath}/teller/till">Till</a>
         <% } %>
         <% if (request.isUserInRole("ADMIN")) { %>
