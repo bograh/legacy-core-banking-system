@@ -29,6 +29,7 @@
             <a href="${pageContext.request.contextPath}/admin/eod">EOD</a>
             <a href="${pageContext.request.contextPath}/admin/recon">Recon</a>
             <a href="${pageContext.request.contextPath}/admin/staff">Staff</a>
+            <a href="${pageContext.request.contextPath}/admin/reports">Reports</a>
         <% } %>
         <a href="${pageContext.request.contextPath}/h2-console" target="_blank">DB</a>
         <form action="${pageContext.request.contextPath}/logout" method="post" style="display:inline">
