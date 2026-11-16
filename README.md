@@ -36,11 +36,19 @@ The app starts on <http://localhost:8080>. If port 8080 is taken, add `--server.
 
 ### MySQL profile
 
+A local MySQL 5.7 runs in Docker. Its data is kept in the `cbs-mysql-data` volume, so it survives
+application and container restarts (`docker compose down -v` deletes it).
+
 ```bash
-mysql -u root -p -e "CREATE DATABASE cbs; CREATE USER 'cbs'@'%' IDENTIFIED BY 'cbs'; GRANT ALL ON cbs.* TO 'cbs'@'%';"
+docker compose up -d mysql                              # MySQL 5.7 on localhost:3306, user/password cbs/cbs
+ops/mysql/load-mysql.sh                                 # once: schema + the UAT data (build it first with ops/uat/refresh-uat-db.sh)
+ops/mysql/load-mysql.sh --source dev                    # ...or just the small dev seed
 mvn spring-boot:run -Dspring-boot.run.profiles=mysql
-mysql -u cbs -p cbs < db/mysql/seed-mysql.sql
+docker exec -it cbs-mysql mysql -ucbs -pcbs cbs         # SQL client
 ```
+
+The schema (`db/mysql/schema-mysql.sql`) is the MySQL copy of `db/uat/schema-h2.sql`; Hibernate only
+validates it. Re-running the loader replaces everything in the database.
 
 ### UAT profile (production-sized data)
 
@@ -266,10 +274,11 @@ src/main/resources
   data.sql             H2 seed data
 src/main/webapp/WEB-INF/jsp   JSP views
 db/
-  mysql/               manual MySQL seed (out of date)
+  mysql/               MySQL schema (DBA-owned)
   uat/                 UAT schema (DBA-owned) and volume dataset
 ops/
   uat/                 UAT database refresh
+  mysql/               load the MySQL database from the UAT or dev data
   traffic/             synthetic branch / card traffic for UAT
 docs/
   issues/              open production tickets

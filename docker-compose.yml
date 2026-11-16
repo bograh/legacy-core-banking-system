@@ -1,0 +1,40 @@
+# Local MySQL for the `mysql` profile. Data lives in the cbs-mysql-data volume,
+# so it survives container and application restarts.
+#
+#   docker compose up -d mysql
+#   ops/mysql/load-mysql.sh               # first time only: schema + UAT data
+#   java -jar target/core-banking.war --spring.profiles.active=mysql
+#
+# `docker compose down -v` deletes the volume and everything in it.
+services:
+  mysql:
+    image: mysql:5.7
+    container_name: cbs-mysql
+    command:
+      - --lower-case-table-names=1
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=1G
+      - --max-allowed-packet=64M
+      # local only: bulk loads, not durability
+      - --innodb-log-file-size=512M
+      - --innodb-flush-log-at-trx-commit=2
+      - --innodb-doublewrite=0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: cbs
+      MYSQL_USER: cbs
+      MYSQL_PASSWORD: cbs
+      TZ: UTC
+    ports:
+      - "3306:3306"
+    volumes:
+      - cbs-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  cbs-mysql-data:
