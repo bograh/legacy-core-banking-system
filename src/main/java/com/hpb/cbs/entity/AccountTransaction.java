@@ -11,10 +11,13 @@ import javax.persistence.Id;
 import javax.persistence.Index;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
+import javax.persistence.PrePersist;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Date;
 
 /**
@@ -68,6 +71,28 @@ public class AccountTransaction {
     @Temporal(TemporalType.TIMESTAMP)
     private Date glPostedAt;
 
+    /**
+     * Date the entry counts from for interest and settlement (CBS-2410). Null on history booked
+     * before 4.8, where the booking date applies.
+     */
+    @Column(name = "VALUE_DATE")
+    private LocalDate valueDate;
+
+    /** on a reversal entry: the entry it reverses (CBS-2415) */
+    @Column(name = "REVERSAL_OF_ID")
+    private Long reversalOfId;
+
+    /** on a reversed entry: the reversal entry */
+    @Column(name = "REVERSED_BY_ID")
+    private Long reversedById;
+
+    @PrePersist
+    void defaultValueDate() {
+        if (valueDate == null && createdAt != null) {
+            valueDate = createdAt.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        }
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Account getAccount() { return account; }
@@ -92,4 +117,10 @@ public class AccountTransaction {
     public void setChannel(String channel) { this.channel = channel; }
     public Date getGlPostedAt() { return glPostedAt; }
     public void setGlPostedAt(Date glPostedAt) { this.glPostedAt = glPostedAt; }
+    public LocalDate getValueDate() { return valueDate; }
+    public void setValueDate(LocalDate valueDate) { this.valueDate = valueDate; }
+    public Long getReversalOfId() { return reversalOfId; }
+    public void setReversalOfId(Long reversalOfId) { this.reversalOfId = reversalOfId; }
+    public Long getReversedById() { return reversedById; }
+    public void setReversedById(Long reversedById) { this.reversedById = reversedById; }
 }

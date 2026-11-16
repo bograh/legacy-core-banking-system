@@ -1,12 +1,14 @@
 package com.hpb.cbs.service;
 
 import com.hpb.cbs.dao.AccountDao;
+import com.hpb.cbs.dao.AccountHoldDao;
 import com.hpb.cbs.dao.CardDao;
 import com.hpb.cbs.dao.CardTransactionDao;
 import com.hpb.cbs.dao.TransactionDao;
 import com.hpb.cbs.dto.CardAuthRequest;
 import com.hpb.cbs.dto.CardAuthResponse;
 import com.hpb.cbs.entity.Account;
+import com.hpb.cbs.entity.AccountHold;
 import com.hpb.cbs.entity.AccountTransaction;
 import com.hpb.cbs.entity.Card;
 import com.hpb.cbs.entity.CardTransaction;
@@ -15,9 +17,11 @@ import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.util.Constants;
 import com.hpb.cbs.util.DateUtil;
 import com.hpb.cbs.util.LedgerUtil;
+import com.hpb.cbs.utils.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +34,8 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Debit card lifecycle and authorisation.
+ * Debit card lifecycle and authorisation. Settlement of POS authorisations is in
+ * {@link CardSettlementService}.
  *
  * @author dlee
  * @since 4.3.2 (CBS-1820)
@@ -60,6 +65,12 @@ public class CardService {
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private AccountHoldDao accountHoldDao;
+
+    @Value("${cbs.cards.auth-hold-days:7}")
+    private int authHoldDays;
 
     @Transactional
     public Card issue(String accountNumber) {
@@ -168,16 +179,34 @@ public class CardService {
             return new CardAuthResponse(false, code, message, null);
         }
 
-        account.setBalance(account.getBalance().subtract(amount));
-        accountDao.save(account);
-        String description = ("ATM".equals(ct.getChannel()) ? "ATM withdrawal - " : "Card purchase - ")
-                + (req.getMerchant() == null ? "" : req.getMerchant());
-        AccountTransaction txn = transactionDao.save(LedgerUtil.newEntry(account, TransactionType.CARD, amount,
-                description, Constants.CHANNEL_API));
-
         String authCode = LedgerUtil.randomDigits(6);
         ct.setResult("APPROVED");
-        ct.setLedgerReference(txn.getReference());
+        ct.setAuthCode(authCode);
+        if ("ATM".equals(ct.getChannel())) {
+            // cash has left the machine: debit now
+            account.setBalance(account.getBalance().subtract(amount));
+            accountDao.save(account);
+            AccountTransaction txn = transactionDao.save(LedgerUtil.newEntry(account, TransactionType.CARD, amount,
+                    "ATM withdrawal - " + (req.getMerchant() == null ? "" : req.getMerchant()), Constants.CHANNEL_API));
+            ct.setStatus(CardTransaction.SETTLED);
+            ct.setSettledAmount(amount);
+            ct.setSettledAt(ct.getCreatedAt());
+            ct.setLedgerReference(txn.getReference());
+        } else {
+            AccountHold hold = new AccountHold();
+            hold.setAccount(account);
+            hold.setAmount(amount);
+            hold.setHoldType(AccountHold.TYPE_CARD);
+            hold.setReason("Card authorisation " + authCode + " " + (req.getMerchant() == null ? "" : req.getMerchant()));
+            hold.setPlacedBy(SecurityUtils.currentUsername());
+            hold.setPlacedAt(ct.getCreatedAt());
+            Calendar cal = Calendar.getInstance();
+            cal.add(Calendar.DAY_OF_MONTH, authHoldDays);
+            hold.setExpiryDate(DateUtil.startOfDay(cal.getTime()));
+            hold = accountHoldDao.save(hold);
+            ct.setStatus(CardTransaction.AUTHORISED);
+            ct.setHoldId(hold.getId());
+        }
         cardTransactionDao.save(ct);
         return new CardAuthResponse(true, CardAuthResponse.APPROVED, "Approved", authCode);
     }

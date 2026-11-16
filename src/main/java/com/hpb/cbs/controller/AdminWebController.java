@@ -4,6 +4,7 @@ import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AmlService;
 import com.hpb.cbs.service.EodService;
 import com.hpb.cbs.service.GeneralLedgerService;
+import com.hpb.cbs.service.ReconciliationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
@@ -30,6 +31,9 @@ public class AdminWebController {
 
     @Autowired
     private GeneralLedgerService generalLedgerService;
+
+    @Autowired
+    private ReconciliationService reconciliationService;
 
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
@@ -65,5 +69,32 @@ public class AdminWebController {
         int posted = eodService.runEndOfDay(LocalDate.now()).getTransactionsPosted();
         ra.addFlashAttribute("message", "End of day complete: " + posted + " transactions posted");
         return "redirect:/admin/eod";
+    }
+
+    @GetMapping("/admin/recon")
+    public String recon(Model model) {
+        model.addAttribute("bankName", bankName);
+        model.addAttribute("runs", reconciliationService.recentRuns());
+        model.addAttribute("breaks", reconciliationService.openBreaks());
+        model.addAttribute("openCount", reconciliationService.openBreakCount());
+        return "admin/recon";
+    }
+
+    @PostMapping("/admin/recon/run")
+    public String runRecon(RedirectAttributes ra) {
+        int n = reconciliationService.run(LocalDate.now()).getBreaksFound();
+        ra.addFlashAttribute("message", "Reconciliation complete: " + n + " breaks");
+        return "redirect:/admin/recon";
+    }
+
+    @PostMapping("/admin/recon/breaks/{id}/resolve")
+    public String resolveBreak(@PathVariable Long id, @RequestParam String note, RedirectAttributes ra) {
+        try {
+            reconciliationService.resolve(id, note);
+            ra.addFlashAttribute("message", "Break #" + id + " resolved");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/recon";
     }
 }

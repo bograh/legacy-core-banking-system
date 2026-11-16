@@ -5,6 +5,7 @@ import com.hpb.cbs.dao.TransactionDao;
 import com.hpb.cbs.dto.BeneficiaryRequest;
 import com.hpb.cbs.dto.ExternalPaymentRequest;
 import com.hpb.cbs.entity.Account;
+import com.hpb.cbs.entity.AccountTransaction;
 import com.hpb.cbs.entity.Beneficiary;
 import com.hpb.cbs.entity.Customer;
 import com.hpb.cbs.entity.ExternalPayment;
@@ -24,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 
@@ -61,6 +64,9 @@ public class PaymentService {
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private BusinessCalendar calendar;
 
     // ------------------------------------------------------------ beneficiaries
 
@@ -141,11 +147,15 @@ public class PaymentService {
             throw new InsufficientFundsException(from.getAccountNumber());
         }
 
+        Date now = new Date();
+        LocalDate valueDate = calendar.paymentValueDate(now);
         from.setBalance(from.getBalance().subtract(amount));
         accountDao.save(from);
-        transactionDao.save(LedgerUtil.newEntry(from, TransactionType.EXTERNAL_OUT, amount,
+        AccountTransaction out = LedgerUtil.newEntry(from, TransactionType.EXTERNAL_OUT, amount,
                 "Payment to " + b.getAccountName() + " " + b.getBankCode() + "/" + b.getAccountNumber()
-                        + (req.getReference() == null ? "" : " - " + req.getReference()), Constants.CHANNEL_API));
+                        + (req.getReference() == null ? "" : " - " + req.getReference()), Constants.CHANNEL_API);
+        out.setValueDate(valueDate);
+        transactionDao.save(out);
         from.setBalance(from.getBalance().subtract(fee));
         accountDao.save(from);
         transactionDao.save(LedgerUtil.newEntry(from, TransactionType.FEE, fee, "External payment fee",
@@ -163,7 +173,8 @@ public class PaymentService {
         p.setReference(req.getReference());
         p.setStatus(ExternalPayment.PENDING);
         p.setCreatedBy(initiatedBy);
-        p.setCreatedAt(new Date());
+        p.setCreatedAt(now);
+        p.setValueDate(valueDate);
         p = paymentRepository.save(p);
         auditService.log("EXTERNAL_PAYMENT", "ACCOUNT", from.getId(),
                 p.getPaymentRef() + " " + amount + " to " + b.getBankCode() + "/" + b.getAccountNumber());
@@ -171,27 +182,38 @@ public class PaymentService {
     }
 
     /**
-     * Clearing simulator: PENDING payments are sent; SENT payments settle after a short delay.
-     * Payments to account numbers ending in 000 are returned (simulates "account closed").
+     * Clearing simulator: PENDING payments are sent once their value date is reached; SENT payments
+     * settle after a short delay. Payments to account numbers ending in 000 are returned (simulates
+     * "account closed"), and the operator rejects files whose settlement date is not a banking day.
      */
     @Transactional
     public int processClearing(Date now) {
         int changed = 0;
+        LocalDate today = LocalDateTime.ofInstant(now.toInstant(), calendar.zone()).toLocalDate();
         for (ExternalPayment p : paymentRepository.findByStatus(ExternalPayment.PENDING)) {
+            if (p.getValueDate() != null && p.getValueDate().isAfter(today)) {
+                continue;
+            }
             p.setStatus(ExternalPayment.SENT);
             p.setSentAt(now);
             changed++;
         }
         Date cutoff = new Date(now.getTime() - SETTLEMENT_DELAY_MS);
         for (ExternalPayment p : paymentRepository.findByStatusAndSentAtBefore(ExternalPayment.SENT, cutoff)) {
-            if (p.getBeneficiaryAccount().endsWith("000")) {
+            String returnReason = null;
+            if (p.getValueDate() != null && !calendar.isBusinessDay(p.getValueDate())) {
+                returnReason = "Rejected by operator: settlement date " + p.getValueDate() + " is not a banking day";
+            } else if (p.getBeneficiaryAccount().endsWith("000")) {
+                returnReason = "R02 Account closed";
+            }
+            if (returnReason != null) {
                 p.setStatus(ExternalPayment.RETURNED);
-                p.setReturnReason("R02 Account closed");
+                p.setReturnReason(returnReason.length() > 100 ? returnReason.substring(0, 100) : returnReason);
                 Account from = p.getFromAccount();
                 from.setBalance(from.getBalance().add(p.getAmount()));
                 accountDao.save(from);
                 transactionDao.save(LedgerUtil.newEntry(from, TransactionType.EXTERNAL_RETURN, p.getAmount(),
-                        "Returned payment " + p.getPaymentRef() + " (R02 Account closed)", Constants.CHANNEL_BATCH));
+                        "Returned payment " + p.getPaymentRef() + " (" + returnReason + ")", Constants.CHANNEL_BATCH));
             } else {
                 p.setStatus(ExternalPayment.SETTLED);
             }

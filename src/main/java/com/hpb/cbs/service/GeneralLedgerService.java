@@ -39,6 +39,7 @@ public class GeneralLedgerService {
     public static final String GL_TRANSFER_SUSPENSE = "2900";
     public static final String GL_FEE_INCOME = "4100";
     public static final String GL_INTEREST_EXPENSE = "5000";
+    public static final String GL_CASH_DIFFERENCES = "5900";
 
     /** type -> {debit GL, credit GL} */
     private static final Map<TransactionType, String[]> RULES = new EnumMap<TransactionType, String[]>(TransactionType.class);
@@ -69,7 +70,7 @@ public class GeneralLedgerService {
     private TransactionDao transactionDao;
 
     public List<GlEntry> post(AccountTransaction t, LocalDate journalDate) {
-        String[] rule = RULES.get(t.getTxnType());
+        String[] rule = ruleFor(t);
         if (rule == null) {
             throw new IllegalStateException("No GL posting rule for " + t.getTxnType());
         }
@@ -77,6 +78,30 @@ public class GeneralLedgerService {
         GlEntry dr = new GlEntry(journalDate, rule[0], t.getAmount(), BigDecimal.ZERO, t.getId(), narrative);
         GlEntry cr = new GlEntry(journalDate, rule[1], BigDecimal.ZERO, t.getAmount(), t.getId(), narrative);
         return glEntryRepository.saveAll(Arrays.asList(dr, cr));
+    }
+
+    /** a reversal posts the original entry's rule the other way round (CBS-2415) */
+    private String[] ruleFor(AccountTransaction t) {
+        if (t.getReversalOfId() == null) {
+            return RULES.get(t.getTxnType());
+        }
+        AccountTransaction original = transactionDao.findById(t.getReversalOfId()).orElse(null);
+        String[] rule = original == null ? null : RULES.get(original.getTxnType());
+        return rule == null ? null : new String[]{rule[1], rule[0]};
+    }
+
+    /**
+     * Till over/short at close (CBS-2398). Not a customer entry, so it is journalled directly.
+     * Shortage: Dr 5900 / Cr 1000. Overage: Dr 1000 / Cr 5900.
+     */
+    public List<GlEntry> postTillVariance(LocalDate journalDate, BigDecimal variance, String tillCode) {
+        BigDecimal amt = variance.abs();
+        String narrative = "Till " + tillCode + (variance.signum() < 0 ? " short " : " over ") + amt;
+        String dr = variance.signum() < 0 ? GL_CASH_DIFFERENCES : GL_CASH;
+        String cr = variance.signum() < 0 ? GL_CASH : GL_CASH_DIFFERENCES;
+        return glEntryRepository.saveAll(Arrays.asList(
+                new GlEntry(journalDate, dr, amt, BigDecimal.ZERO, null, narrative),
+                new GlEntry(journalDate, cr, BigDecimal.ZERO, amt, null, narrative)));
     }
 
     public Map<String, Object> trialBalance(LocalDate asOf) {

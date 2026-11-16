@@ -118,6 +118,10 @@ public final class Views {
         m.put("result", t.getResult());
         m.put("declineReason", t.getDeclineReason());
         m.put("ledgerReference", t.getLedgerReference());
+        m.put("status", t.getStatus());
+        m.put("authCode", t.getAuthCode());
+        m.put("settledAmount", t.getSettledAmount());
+        m.put("settledAt", DateUtil.formatDateTime(t.getSettledAt()));
         return m;
     }
 

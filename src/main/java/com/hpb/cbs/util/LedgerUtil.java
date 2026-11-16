@@ -48,6 +48,9 @@ public final class LedgerUtil {
             case EXTERNAL_OUT:
             case EXTERNAL_RETURN:
                 return "EXT";
+            case REVERSAL_DEBIT:
+            case REVERSAL_CREDIT:
+                return "REV";
             default:
                 return "TXN";
         }

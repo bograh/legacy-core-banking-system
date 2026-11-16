@@ -26,6 +26,8 @@ public class AccountHold {
 
     public static final String TYPE_LEGAL = "LEGAL";
     public static final String TYPE_MANUAL = "MANUAL";
+    /** card authorisation awaiting settlement (CBS-2421); placed and released by the system */
+    public static final String TYPE_CARD = "CARD";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

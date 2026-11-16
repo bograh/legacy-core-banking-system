@@ -4,6 +4,7 @@ import com.hpb.cbs.dao.AccountDao;
 import com.hpb.cbs.dao.CardDao;
 import com.hpb.cbs.dto.CardAuthRequest;
 import com.hpb.cbs.dto.CardAuthResponse;
+import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.Card;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -38,6 +39,9 @@ public class CardServiceTest {
     @Autowired
     private AccountDao accountDao;
 
+    @Autowired
+    private AccountService accountService;
+
     private CardAuthResponse auth(String card, String amount) {
         CardAuthRequest req = new CardAuthRequest();
         req.setCardNumber(card);
@@ -57,12 +61,25 @@ public class CardServiceTest {
     }
 
     @Test
-    public void purchaseApprovedAndDebited() {
+    public void purchaseApprovedAndHeld() {
         CardAuthResponse r = auth(JDOE_CARD, "25.00");
         assertTrue(r.isApproved());
         assertEquals(CardAuthResponse.APPROVED, r.getResponseCode());
         assertNotNull(r.getAuthCode());
-        assertEquals(new BigDecimal("1175.50"), accountDao.findByAccountNumber("1002003002").getBalance());
+        Account account = accountDao.findByAccountNumber("1002003002");
+        assertEquals(new BigDecimal("1200.50"), account.getBalance());
+        assertEquals(new BigDecimal("1175.50"), accountService.getAvailableBalance(account));
+    }
+
+    @Test
+    public void atmWithdrawalDebitedImmediately() {
+        CardAuthRequest req = new CardAuthRequest();
+        req.setCardNumber(JDOE_CARD);
+        req.setAmount(new BigDecimal("60.00"));
+        req.setMerchant("HPB ATM 0012");
+        req.setChannel("ATM");
+        assertTrue(cardService.authorize(req).isApproved());
+        assertEquals(new BigDecimal("1140.50"), accountDao.findByAccountNumber("1002003002").getBalance());
     }
 
     @Test

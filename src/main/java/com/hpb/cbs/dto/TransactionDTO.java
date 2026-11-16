@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.hpb.cbs.entity.AccountTransaction;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Date;
 
 public class TransactionDTO {
@@ -15,9 +16,13 @@ public class TransactionDTO {
     private String description;
     private String counterpartyAccount;
     private String channel;
+    private boolean reversed;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Date date;
+
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
+    private LocalDate valueDate;
 
     public static TransactionDTO from(AccountTransaction t) {
         TransactionDTO d = new TransactionDTO();
@@ -29,6 +34,8 @@ public class TransactionDTO {
         d.counterpartyAccount = t.getCounterpartyAccountNumber();
         d.channel = t.getChannel();
         d.date = t.getCreatedAt();
+        d.valueDate = t.getValueDate();
+        d.reversed = t.getReversedById() != null;
         return d;
     }
 
@@ -48,4 +55,8 @@ public class TransactionDTO {
     public void setChannel(String channel) { this.channel = channel; }
     public Date getDate() { return date; }
     public void setDate(Date date) { this.date = date; }
+    public LocalDate getValueDate() { return valueDate; }
+    public boolean isReversed() { return reversed; }
+    public void setReversed(boolean reversed) { this.reversed = reversed; }
+    public void setValueDate(LocalDate valueDate) { this.valueDate = valueDate; }
 }

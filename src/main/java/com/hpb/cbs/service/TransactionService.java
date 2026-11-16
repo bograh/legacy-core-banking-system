@@ -7,6 +7,7 @@ import com.hpb.cbs.dto.TransactionRequest;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
 import com.hpb.cbs.entity.AccountType;
+import com.hpb.cbs.entity.TillMovement;
 import com.hpb.cbs.entity.TransactionType;
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.exception.InsufficientFundsException;
@@ -57,6 +58,12 @@ public class TransactionService {
     @Autowired
     private AmlService amlService;
 
+    @Autowired
+    private BusinessCalendar calendar;
+
+    @Autowired
+    private TillService tillService;
+
     @Transactional
     public AccountTransaction deposit(TransactionRequest request) {
         if (request.getAmount() <= 0) {
@@ -71,6 +78,9 @@ public class TransactionService {
         AccountTransaction txn = newTransaction(account, TransactionType.DEPOSIT, amount,
                 describe("Cash deposit", request.getRemarks()), request.getChannel());
         transactionDao.save(txn);
+        if (Constants.CHANNEL_BRANCH.equals(txn.getChannel())) {
+            tillService.recordCash(TillMovement.CASH_IN, amount, txn.getReference());
+        }
 
         auditService.log("DEPOSIT", "ACCOUNT", account.getId(),
                 "Deposit of " + amount + " to " + account.getAccountNumber() + " ref " + txn.getReference());
@@ -115,6 +125,9 @@ public class TransactionService {
         AccountTransaction txn = newTransaction(account, TransactionType.WITHDRAWAL, amount,
                 describe("Cash withdrawal", request.getRemarks()), request.getChannel());
         transactionDao.save(txn);
+        if (Constants.CHANNEL_BRANCH.equals(txn.getChannel())) {
+            tillService.recordCash(TillMovement.CASH_OUT, amount, txn.getReference());
+        }
 
         if (newBalance.signum() < 0) {
             applyOverdraftFee(account);
@@ -167,6 +180,7 @@ public class TransactionService {
         txn.setCreatedAt(new Date());
         txn.setCreatedBy(SecurityUtils.currentUsername());
         txn.setChannel(channel == null ? Constants.CHANNEL_BRANCH : channel);
+        txn.setValueDate(calendar.branchValueDate(txn.getCreatedAt()));
         return txn;
     }
 

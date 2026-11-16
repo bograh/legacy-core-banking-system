@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.8.0 (2026-09-29)
+- Business-day calendar (bank holidays), branch and clearing cut-offs, value dates on ledger entries
+  and external payments (CBS-2410).
+- Daily reconciliation with break management (CBS-2430).
+- Card authorisation holds and clearing settlement; unsettled authorisations expire after 7 days (CBS-2421).
+- Teller tills: open, cash in/out, vault transfers, close and variance to GL 5900 (CBS-2398).
+- Transaction reversals with maker-checker (CBS-2415, IA-2025-14).
+
 ## 4.7.1 (2026-06-18)
 - Statement page: date pickers on the account page.
 - Upgraded mysql-connector.
