@@ -1,6 +1,6 @@
 # Open production issues
 
-Exported from the service desk queue `CBS-PROD` on 2026-11-12. Priority and status are as triaged by
+Exported from the service desk queue `CBS-PROD` on 2026-11-16. Priority and status are as triaged by
 L1 support and have not been confirmed by engineering.
 
 | Ticket | Title | Reported | Priority |
@@ -21,5 +21,10 @@ L1 support and have not been confirmed by engineering.
 | [CBS-2384](CBS-2384.md) | Requests approved by the same person who submitted them | 2026-09-22 | P1 |
 | [CBS-2390](CBS-2390.md) | GL catch-up after the EOD outage left transactions unposted | 2026-10-02 | P2 |
 | [CBS-2395](CBS-2395.md) | Pop-up on teller customer search screen | 2026-11-09 | P2 |
+| [CBS-2436](CBS-2436.md) | Payments made over the long weekend bounced back | 2026-10-13 | P1 |
+| [CBS-2441](CBS-2441.md) | Teller tills short by large round amounts at close | 2026-10-22 | P2 |
+| [CBS-2447](CBS-2447.md) | Customer charged for a card purchase they did not make | 2026-10-30 | P1 |
+| [CBS-2452](CBS-2452.md) | Deposit correction taken out of the account twice | 2026-11-06 | P1 |
+| [CBS-2458](CBS-2458.md) | Reconciliation flags accounts after corrections | 2026-11-13 | P3 |
 
 Use [../rca-template.md](../rca-template.md) when you close one out.
