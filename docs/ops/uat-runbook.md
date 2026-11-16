@@ -9,7 +9,7 @@ production-sized copy of the data. Treat it like production: changes are real an
 |---|---|
 | Database | H2 file database, `data/uat/cbs.mv.db` (~300 MB) |
 | Schema | `db/uat/schema-h2.sql`, owned by the DBA team. The app runs with `ddl-auto=validate` |
-| Data | `src/main/resources/data.sql` (fixture customers) + `db/uat/volume-data.sql` (volume set, OPS-1184) |
+| Data | `src/main/resources/data.sql` (fixture customers) + `db/uat/volume-data.sql` (volume set, OPS-1184) + `db/uat/volume-data-4.8.sql` (seven weeks of 4.8 in production) |
 | App | `mvn spring-boot:run -Dspring-boot.run.profiles=uat` |
 | SQL access | JDBC `jdbc:h2:file:./data/uat/cbs;AUTO_SERVER=TRUE`, user `sa`, no password (run from the repo root) or <http://localhost:8080/h2-console> |
 | Users | Same in-memory users as dev (see README) |
@@ -30,8 +30,10 @@ Dates are relative to the day the database was refreshed, so the data ages after
 | Term deposits | 1,900 |
 | Cards / card transactions | 8,000 / 16,000 |
 | Beneficiaries / standing orders / external payments | 20,000 / 6,800 / 92,000 |
-| Holds, AML alerts, approvals | 700 / 3,300 / 1,600 |
+| Holds, AML alerts, approvals | 700 (+ ~2,300 card authorisation holds) / 3,300 / 1,750 |
 | Audit log | 50,000 |
+| Teller tills / till movements (since 4.8) | ~290 / ~10,000 |
+| Reversals (since 4.8) | ~160 ledger rows |
 
 Most accounts have a few dozen ledger rows. A few hundred have thousands, mostly business current
 accounts. To find the busy ones:
@@ -61,6 +63,26 @@ These are real properties of the production data and are **not** defects to fix 
   infrastructure incident). Those ledger rows have no `GL_POSTED_AT`.
 - **Unarranged overdrafts.** Some current accounts are below their overdraft limit.
 - **RELIEF20.** The 2020 relief loan book has run off. The product is closed to new lending.
+
+### Release 4.8 in the data
+
+4.8.0 went live on **2026-09-29** (CR-2026-088). Data from before that date has none of the 4.8
+fields, exactly like production:
+
+- **Value dates** are null on ledger entries and payments booked before go-live (the booking date
+  applies).
+- **Card transactions** before go-live have no `STATUS` or `AUTH_CODE` (they were debited at
+  authorisation). Since go-live, POS purchases settle the next day. Authorisations from the last ~36
+  hours are still `AUTHORISED` and hold funds (`ACCOUNT_HOLD.HOLD_TYPE = 'CARD'`) until the clearing
+  file arrives.
+- **Tills** exist for `teller1`-`teller9` since go-live (branches 101-105, drawer `<branch>-T0<n>`).
+  Today's tills are open, except for `teller1` and `teller2`, which the traffic generator opens. A few
+  tills from earlier days were never closed.
+- **Reversals** since go-live: `ACCT_TXN.REVERSAL_OF_ID` / `REVERSED_BY_ID`, with the matching
+  `REVERSAL` approval requests.
+- **Bank holidays** for 2025 and 2026 are loaded (`BANK_HOLIDAY`). 2027 is not loaded yet; Operations
+  normally does that in December.
+- **Reconciliation** has no history: it was never scheduled in UAT. Run it from Admin > Recon.
 
 ## Rules of engagement
 
@@ -97,6 +119,8 @@ overnight, end of day, arrears and the other nightly jobs **will** run and chang
 | Loan arrears | 02:00 daily | marks missed instalments overdue and charges late fees |
 | Dormancy report | 02:30 daily | report only |
 | End of day | 23:30 daily | posts the day's ledger to the GL |
+| Daily reconciliation | 23:50 daily | ledger vs balances, GL movement, cards, tills; writes breaks |
+| Card authorisation expiry | 01:30 daily | releases holds for authorisations not settled within 7 days |
 | Monthly fees | 00:15 on the 1st | maintenance and per-item fees |
 | Monthly interest | 00:05 on the 1st | savings interest for the previous month |
 | Audit housekeeping | 03:00 Sundays | no-op (handled by ETL) |
@@ -109,7 +133,10 @@ its cron at start-up with `-` (disabled), e.g.
 
 `ops/traffic/branch_traffic.py` replays a production-like mix of card authorisations, teller
 deposits and withdrawals, transfers, the occasional large cash deposit and withdrawals that need
-approval. Use it to investigate while the ledger is moving, as you would in production.
+approval. It opens tills for `teller1` and `teller2` first, and acts as the card network's clearing
+house: approved POS authorisations are settled in batches about five minutes later
+(`--settle-after`), some with a tip added. Use it to investigate while the ledger is moving, as you
+would in production.
 
 ```bash
 python3 ops/traffic/branch_traffic.py                    # ~40 requests/min until Ctrl+C
@@ -131,6 +158,8 @@ take seconds or more on UAT. That is normal for this system. Typical timings on 
 | Teller customer search | instant | ~10 s |
 | One-month statement for a busy business account | instant | ~10+ s |
 | End of day over the snapshot's GL backlog (~14k rows) | seconds | ~10-15 min, one transaction |
+| Daily reconciliation (`POST /api/admin/recon/run`) | ~1 s | ~50 s |
+| Requesting a reversal (lookup by reference) | instant | ~15-20 s |
 
 Plan around the last one. Start the run deliberately, and don't restart the app halfway through
 unless you mean to roll it back.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Rebuilds the UAT database (data/uat/cbs.mv.db) from scratch:
-#   db/uat/schema-h2.sql  ->  src/main/resources/data.sql  ->  db/uat/volume-data.sql
+#   db/uat/schema-h2.sql  ->  src/main/resources/data.sql  ->  db/uat/volume-data.sql  ->  db/uat/volume-data-4.8.sql
 #
 # Takes 5-10 minutes. EVERYTHING in the current UAT database is lost -- including
 # anything you changed while investigating. Take a copy first if you need it:
@@ -69,7 +69,9 @@ SELECT 'ledger rows', COUNT(*) FROM ACCT_TXN UNION ALL
 SELECT 'loans', COUNT(*) FROM LOAN UNION ALL
 SELECT 'term deposits', COUNT(*) FROM TERM_DEPOSIT UNION ALL
 SELECT 'cards', COUNT(*) FROM CARD UNION ALL
-SELECT 'external payments', COUNT(*) FROM EXTERNAL_PAYMENT"
+SELECT 'external payments', COUNT(*) FROM EXTERNAL_PAYMENT UNION ALL
+SELECT 'teller tills', COUNT(*) FROM TELLER_TILL UNION ALL
+SELECT 'reversals', COUNT(*) FROM ACCT_TXN WHERE REVERSAL_OF_ID IS NOT NULL"
 
 echo
 echo "Start the application against it with:"

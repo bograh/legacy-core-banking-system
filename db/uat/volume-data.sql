@@ -177,6 +177,7 @@ SELECT ID,
        CASE TT
          WHEN 'DEPOSIT' THEN CASE WHEN K = 1 AND BF THEN 'Balance b/f (history before 02/10/2023 archived)'
                                   WHEN K = 1 THEN 'Opening deposit'
+                                  WHEN CLOSING THEN 'Account closure - overdraft repaid'
                                   WHEN M = 3 THEN 'ATM cash deposit ATM' || LPAD(CAST(MOD(ID, 60) AS VARCHAR), 3, '0')
                                   WHEN M = 9 THEN 'Cheque deposit chq ' || LPAD(CAST(MOD(ID * K * 7, 1000000) AS VARCHAR), 6, '0')
                                   WHEN BIZ THEN 'Cash lodgement - takings'
@@ -187,7 +188,9 @@ SELECT ID,
                                       ELSE 'Transfer from ' || CP END
          WHEN 'CARD' THEN CASE WHEN M IN (4, 5) THEN 'ATM withdrawal - ATM' || LPAD(CAST(MOD(ID + K, 60) AS VARCHAR), 3, '0')
                                ELSE 'Card purchase - ' || (SELECT N FROM VOL_MERCH WHERE I = MOD(ID * 3 + K * 7, 30)) END
-         WHEN 'WITHDRAWAL' THEN CASE WHEN CLOSING THEN 'Account closure - balance paid out'
+         WHEN 'WITHDRAWAL' THEN CASE WHEN K = 1 AND BF THEN 'Balance b/f (history before 02/10/2023 archived)'
+                                     WHEN K = 1 THEN 'Opening balance (overdrawn)'
+                                     WHEN CLOSING THEN 'Account closure - balance paid out'
                                      WHEN M = 8 THEN 'Cash withdrawal'
                                      ELSE 'ATM withdrawal ATM' || LPAD(CAST(MOD(ID + K, 60) AS VARCHAR), 3, '0') END
          WHEN 'TRANSFER_OUT' THEN CASE WHEN BIZ THEN 'Supplier payment batch ' || CAST(MOD(ID * K, 9000) AS VARCHAR)
@@ -220,8 +223,8 @@ FROM (
            (SELECT v2.ACCOUNT_NUMBER FROM VOL_ACCT v2 WHERE v2.RN = 1 + MOD(q.RN * 7 + K * 131, (SELECT MAX(RN) FROM VOL_ACCT))) END AS CP
   FROM (
     SELECT p.*,
-           CASE WHEN K = 1 THEN 'DEPOSIT'
-                WHEN CLOSING THEN 'WITHDRAWAL'
+           CASE WHEN K = 1 THEN CASE WHEN B < 0 THEN 'WITHDRAWAL' ELSE 'DEPOSIT' END
+                WHEN CLOSING THEN CASE WHEN BP < 0 THEN 'DEPOSIT' ELSE 'WITHDRAWAL' END
                 WHEN B > BP THEN CASE WHEN ACCOUNT_TYPE = 'SAVINGS' AND MOD(K, 6) = 0 THEN 'INTEREST'
                                       WHEN B - BP >= 9000 AND MOD(ID + K, 40) <> 0 THEN 'TRANSFER_IN'
                                       WHEN M IN (0, 1, 2, 3, 9) THEN 'DEPOSIT'

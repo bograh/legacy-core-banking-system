@@ -7,9 +7,14 @@ transfers and card authorisations against a running instance, so batch jobs,
 investigations and fixes happen while the ledger is moving -- like they would in
 production.
 
+Since 4.8 it also behaves like the card network's clearing: POS authorisations are
+settled a few minutes later in batches (POST /api/network/settlement), sometimes for
+a slightly different amount (tips). The tellers it uses open their tills first.
+
     python3 ops/traffic/branch_traffic.py                      # ~40 req/min until Ctrl+C
     python3 ops/traffic/branch_traffic.py --rate 120 --minutes 30
     python3 ops/traffic/branch_traffic.py --dry-run            # print what it would send
+    python3 ops/traffic/branch_traffic.py --settle-after 60    # settle POS auths after ~1 minute
 
 The account and card lists are fetched once from the admin APIs (slow on UAT -- that
 is a known issue, see CBS-2118) and cached in data/uat/traffic-cache.json. Delete the
@@ -28,6 +33,9 @@ import urllib.error
 import urllib.request
 
 STAFF = [("teller1", "teller123"), ("teller2", "teller123")]
+# drawer each teller opens if they have no till yet today (UAT tills: <branch>-T0<n>)
+TILLS = {"teller1": "101-T01", "teller2": "102-T02"}
+TIP_MERCHANTS = ("BURGER SHACK", "PIZZA PALACE", "STARBUCKS 8812", "UBER *TRIP", "HOTEL BAYSIDE")
 SUPERVISOR = ("admin", "admin123")
 NETWORK = ("cardnet", "cardnet123")
 
@@ -115,17 +123,71 @@ def load_reference_data(client, refresh):
     return data
 
 
+def open_tills(client):
+    for creds in STAFF:
+        status, body = client.call("GET", "/api/tills/mine", creds)
+        if status == 200 and body:
+            print("%s: till %s already open" % (creds[0], body.get("tillCode")))
+            continue
+        code = TILLS.get(creds[0])
+        status, body = client.call("POST", "/api/tills/open?tillCode=%s&openingCash=8000" % code, creds)
+        if status == 200:
+            print("%s: opened till %s with 8000.00" % (creds[0], code))
+        else:
+            print("%s: could not open till %s (HTTP %s %s) - cash will not be recorded against a till"
+                  % (creds[0], code, status, body.get("message") or body))
+
+
+class Clearing(object):
+    """Collects approved POS authorisations and sends them back as settlement records."""
+
+    def __init__(self, client, settle_after, enabled=True):
+        self.client = client
+        self.settle_after = settle_after
+        self.enabled = enabled
+        self.pending = []
+        self.last_run = time.time()
+
+    def track(self, req, body):
+        if self.enabled and req.get("channel") == "POS" and body.get("approved") and body.get("authCode"):
+            self.pending.append((time.time(), req["cardNumber"], body["authCode"], req["amount"], req["merchant"]))
+
+    def maybe_settle(self, quiet):
+        if not self.enabled or time.time() - self.last_run < 60:
+            return None
+        self.last_run = time.time()
+        cutoff = time.time() - self.settle_after
+        due = [p for p in self.pending if p[0] <= cutoff]
+        if not due:
+            return None
+        self.pending = [p for p in self.pending if p[0] > cutoff]
+        records = []
+        for _, card, code, amt, merchant in due:
+            if merchant in TIP_MERCHANTS and random.random() < 0.4:
+                amt = round(amt * random.uniform(1.10, 1.20), 2)
+            records.append({"cardNumber": card, "authCode": code, "amount": amt, "merchant": merchant})
+        status, body = self.client.call("POST", "/api/network/settlement", NETWORK, records)
+        if not quiet:
+            print("%s %-16s %3s %d records, matched %s, force-posted %s" % (
+                time.strftime("%H:%M:%S"), "settlement", status, len(records), body.get("matched"),
+                body.get("forcePosted")))
+        return status
+
+
 def amount(lo, hi, skew=3.0):
     """Mostly small amounts with a long tail, like real retail traffic."""
     return round(lo + (hi - lo) * (random.random() ** skew), 2)
 
 
-def one_request(client, ref, kind):
+def one_request(client, ref, kind, clearing=None):
     teller = random.choice(STAFF)
     if kind == "card":
         req = {"cardNumber": random.choice(ref["cards"]), "amount": amount(2, 400),
                "merchant": random.choice(MERCHANTS), "channel": "ATM" if random.random() < 0.15 else "POS"}
-        return client.call("POST", "/api/network/authorize", NETWORK, req)
+        status, body = client.call("POST", "/api/network/authorize", NETWORK, req)
+        if clearing is not None:
+            clearing.track(req, body)
+        return status, body
     if kind == "deposit":
         req = {"accountNumber": random.choice(ref["accounts"]), "amount": amount(10, 3000),
                "remarks": random.choice(["", "", "Cash deposit", "Takings", "Rent received"]), "channel": "BRANCH"}
@@ -159,6 +221,10 @@ def main():
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--quiet", action="store_true", help="only print the per-minute summary")
+    p.add_argument("--settle-after", type=float, default=300,
+                   help="seconds before an approved POS authorisation is settled (default 300)")
+    p.add_argument("--no-settlement", action="store_true", help="never send settlement records")
+    p.add_argument("--no-tills", action="store_true", help="don't open teller tills at start")
     args = p.parse_args()
 
     if args.seed is not None:
@@ -168,6 +234,10 @@ def main():
     ref = load_reference_data(client, args.refresh_cache)
     if len(ref["current"]) < 2 or not ref["cards"]:
         sys.exit("Not enough active accounts/cards to generate traffic -- is this the UAT database?")
+
+    if not args.dry_run and not args.no_tills:
+        open_tills(client)
+    clearing = Clearing(client, args.settle_after, enabled=not (args.no_settlement or args.dry_run))
 
     kinds = [k for k, w in MIX for _ in range(w)]
     interval = 60.0 / args.rate
@@ -180,13 +250,16 @@ def main():
         while stop_at is None or time.time() < stop_at:
             started = time.time()
             kind = random.choice(kinds)
-            status, body = one_request(client, ref, kind)
+            status, body = one_request(client, ref, kind, clearing)
             took = time.time() - started
             key = (kind, status)
             stats[key] = stats.get(key, 0) + 1
             if not args.quiet:
                 detail = body.get("message") or body.get("status") or body.get("responseCode") or body.get("error") or ""
                 print("%s %-16s %3s %6.0fms %s" % (time.strftime("%H:%M:%S"), kind, status, took * 1000, str(detail)[:80]))
+            settled = clearing.maybe_settle(args.quiet)
+            if settled is not None:
+                stats[("settlement", settled)] = stats.get(("settlement", settled), 0) + 1
             if time.time() - window_start >= 60:
                 summary = ", ".join("%s/%s=%d" % (k, s, n) for (k, s), n in sorted(stats.items()))
                 print("--- last minute: %s" % summary)
