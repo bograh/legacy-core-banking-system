@@ -6,6 +6,7 @@ body { font-family: Verdana, Arial, sans-serif; font-size: 13px; margin: 0; back
 table.grid { border-collapse: collapse; width: 100%; background: #fff; }
 table.grid th { background: #dde4ee; text-align: left; padding: 6px; border: 1px solid #b0b8c4; }
 table.grid td { padding: 5px 6px; border: 1px solid #ccc; }
+p.pager { margin: 8px 0 0; text-align: center; }
 table.grid tr:nth-child(even) td { background: #f9f9f9; }
 .amount { text-align: right; font-family: "Courier New", monospace; }
 .negative { color: #b00; }

@@ -25,6 +25,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -95,6 +99,16 @@ public class AccountService {
             result.add(toDTO(a));
         }
         return result;
+    }
+
+    /** staff dashboard: one page of accounts, by account number */
+    public Page<AccountDTO> getAccountsPage(int page, int size) {
+        Page<Account> accounts = accountDao.findAll(PageRequest.of(page, size, Sort.by("accountNumber")));
+        List<AccountDTO> result = new ArrayList<AccountDTO>();
+        for (Account a : accounts.getContent()) {
+            result.add(toDTO(a));
+        }
+        return new PageImpl<AccountDTO>(result, accounts.getPageable(), accounts.getTotalElements());
     }
 
     public List<AccountDTO> getAccountDTOsForUser(String username) {

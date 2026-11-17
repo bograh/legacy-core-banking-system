@@ -19,6 +19,7 @@ import com.hpb.cbs.utils.SecurityUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -36,6 +37,8 @@ import java.util.Map;
  */
 @Controller
 public class WebController {
+
+    private static final int DASHBOARD_PAGE_SIZE = 50;
 
     @Autowired
     private AccountService accountService;
@@ -62,10 +65,22 @@ public class WebController {
     private String bankName;
 
     @GetMapping("/dashboard")
-    public String dashboard(Model model) {
-        List<AccountDTO> accounts = SecurityUtils.isStaff()
-                ? accountService.getAllAccounts()
-                : accountService.getAccountDTOsForUser(SecurityUtils.currentUsername());
+    public String dashboard(@RequestParam(value = "page", defaultValue = "0") int page, Model model) {
+        List<AccountDTO> accounts;
+        if (SecurityUtils.isStaff()) {
+            Page<AccountDTO> result = accountService.getAccountsPage(Math.max(page, 0), DASHBOARD_PAGE_SIZE);
+            if (result.getNumber() >= result.getTotalPages() && result.getTotalPages() > 0) {
+                result = accountService.getAccountsPage(result.getTotalPages() - 1, DASHBOARD_PAGE_SIZE);
+            }
+            accounts = result.getContent();
+            model.addAttribute("page", result.getNumber());
+            model.addAttribute("totalPages", result.getTotalPages());
+            model.addAttribute("totalAccounts", result.getTotalElements());
+            model.addAttribute("firstRow", result.getNumber() * DASHBOARD_PAGE_SIZE + 1);
+            model.addAttribute("lastRow", result.getNumber() * DASHBOARD_PAGE_SIZE + accounts.size());
+        } else {
+            accounts = accountService.getAccountDTOsForUser(SecurityUtils.currentUsername());
+        }
         model.addAttribute("accounts", accounts);
         model.addAttribute("username", SecurityUtils.currentUsername());
         model.addAttribute("staff", SecurityUtils.isStaff());

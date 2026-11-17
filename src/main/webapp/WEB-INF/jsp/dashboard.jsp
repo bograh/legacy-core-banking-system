@@ -31,6 +31,20 @@
                 <tr><td colspan="6">No accounts found.</td></tr>
             </c:if>
         </table>
+        <c:if test="${staff and totalPages > 1}">
+            <c:set var="base" value="${pageContext.request.contextPath}/dashboard?page="/>
+            <p class="pager">
+                <c:choose>
+                    <c:when test="${page > 0}"><a href="${base}0">&laquo; First</a> &middot; <a href="${base}${page - 1}">&lsaquo; Previous</a></c:when>
+                    <c:otherwise>&laquo; First &middot; &lsaquo; Previous</c:otherwise>
+                </c:choose>
+                &nbsp; ${firstRow}&ndash;${lastRow} of <fmt:formatNumber value="${totalAccounts}"/> &middot; page ${page + 1} of <fmt:formatNumber value="${totalPages}"/> &nbsp;
+                <c:choose>
+                    <c:when test="${page + 1 < totalPages}"><a href="${base}${page + 1}">Next &rsaquo;</a> &middot; <a href="${base}${totalPages - 1}">Last &raquo;</a></c:when>
+                    <c:otherwise>Next &rsaquo; &middot; Last &raquo;</c:otherwise>
+                </c:choose>
+            </p>
+        </c:if>
     </div>
 
     <c:if test="${not staff}">
