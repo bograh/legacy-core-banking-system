@@ -1,5 +1,6 @@
 package com.hpb.cbs.controller;
 
+import com.hpb.cbs.dto.AccountDTO;
 import com.hpb.cbs.dto.CustomerDto;
 import com.hpb.cbs.dto.OpenAccountRequest;
 import com.hpb.cbs.dto.TransactionRequest;
@@ -7,13 +8,18 @@ import com.hpb.cbs.dto.TransferRequest;
 import com.hpb.cbs.entity.Account;
 import com.hpb.cbs.entity.AccountTransaction;
 import com.hpb.cbs.entity.ApprovalRequest;
+import com.hpb.cbs.entity.Card;
 import com.hpb.cbs.entity.Customer;
 import com.hpb.cbs.entity.TellerTill;
 import com.hpb.cbs.exception.BankingException;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.ApprovalService;
+import com.hpb.cbs.service.CardService;
+import com.hpb.cbs.service.KycService;
+import com.hpb.cbs.service.LoanService;
 import com.hpb.cbs.service.TransactionService;
 import com.hpb.cbs.service.ReversalService;
+import com.hpb.cbs.service.TermDepositService;
 import com.hpb.cbs.service.TillService;
 import com.hpb.cbs.service.TransferService;
 import com.hpb.cbs.util.MoneyUtil;
@@ -33,6 +39,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -62,6 +70,18 @@ public class TellerController {
 
     @Autowired
     private ReversalService reversalService;
+
+    @Autowired
+    private KycService kycService;
+
+    @Autowired
+    private CardService cardService;
+
+    @Autowired
+    private LoanService loanService;
+
+    @Autowired
+    private TermDepositService termDepositService;
 
     @Value("${cbs.bank.name:Harbor Point Bank}")
     private String bankName;
@@ -202,22 +222,64 @@ public class TellerController {
                                  @RequestParam(required = false) BigDecimal initialDeposit,
                                  RedirectAttributes ra) {
         try {
+            dto.setKycStatus(KycService.PENDING);
             Customer c = accountService.createCustomer(dto);
-            String msg = "Customer " + c.getCustomerNumber() + " created";
-            if (StringUtils.isNotBlank(accountType)) {
-                OpenAccountRequest oar = new OpenAccountRequest();
-                oar.setCustomerId(c.getId());
-                oar.setAccountType(accountType);
-                oar.setInitialDeposit(initialDeposit);
-                Account a = accountService.openAccount(oar);
-                msg += ", account " + a.getAccountNumber() + " opened";
-            }
-            ra.addFlashAttribute("message", msg);
-            return "redirect:/teller/customers?q=" + c.getCustomerNumber();
+            ApprovalRequest a = kycService.submitForVerification(c.getId(), accountType, initialDeposit);
+            ra.addFlashAttribute("message", "Customer " + c.getCustomerNumber() + " created. KYC verification sent"
+                    + " for approval (request #" + a.getId() + ")"
+                    + (StringUtils.isNotBlank(accountType) ? "; the account is opened once approved" : ""));
+            return "redirect:/teller/customers/" + c.getId();
         } catch (BankingException e) {
             ra.addFlashAttribute("error", e.getMessage());
             return "redirect:/teller/customers/new";
         }
+    }
+
+    @GetMapping("/customers/{id}")
+    public String customer(@PathVariable Long id, Model model) {
+        Customer c = accountService.getCustomer(id);
+        List<AccountDTO> accounts = new ArrayList<AccountDTO>();
+        List<Card> cards = new ArrayList<Card>();
+        for (Account a : c.getAccounts()) {
+            accounts.add(accountService.toDTO(a));
+            cards.addAll(cardService.forAccount(a));
+        }
+        model.addAttribute("customer", c);
+        model.addAttribute("accounts", accounts);
+        model.addAttribute("cards", cards);
+        model.addAttribute("loans", loanService.loansForCustomer(id));
+        model.addAttribute("termDeposits", termDepositService.forCustomer(id));
+        model.addAttribute("kycRequest", kycService.pendingRequest(id));
+        return "teller/customer";
+    }
+
+    @PostMapping("/customers/{id}/kyc")
+    public String submitKyc(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            ApprovalRequest a = kycService.submitForVerification(id, null, null);
+            ra.addFlashAttribute("message", "KYC verification sent for approval (request #" + a.getId() + ")");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/customers/" + id;
+    }
+
+    @PostMapping("/customers/{id}/accounts")
+    public String openAccount(@PathVariable Long id, @RequestParam String accountType,
+                              @RequestParam(required = false) BigDecimal initialDeposit,
+                              @RequestParam(required = false) BigDecimal overdraftLimit, RedirectAttributes ra) {
+        try {
+            OpenAccountRequest oar = new OpenAccountRequest();
+            oar.setCustomerId(id);
+            oar.setAccountType(accountType);
+            oar.setInitialDeposit(initialDeposit);
+            oar.setOverdraftLimit(overdraftLimit);
+            Account a = accountService.openAccount(oar);
+            ra.addFlashAttribute("message", "Account " + a.getAccountNumber() + " opened");
+        } catch (BankingException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/teller/customers/" + id;
     }
 
     // ---------------------------------------------------------------- approvals

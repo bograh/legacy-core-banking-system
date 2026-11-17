@@ -1,9 +1,11 @@
 package com.hpb.cbs.controller;
 
 import com.hpb.cbs.dto.Views;
+import com.hpb.cbs.entity.ApprovalRequest;
 import com.hpb.cbs.entity.Card;
 import com.hpb.cbs.entity.CardTransaction;
 import com.hpb.cbs.service.AccountService;
+import com.hpb.cbs.service.AccountServicingService;
 import com.hpb.cbs.service.CardService;
 import com.hpb.cbs.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,9 @@ public class CardController {
 
     @Autowired
     private AccountService accountService;
+
+    @Autowired
+    private AccountServicingService accountServicingService;
 
     @GetMapping
     public List<Map<String, Object>> list() {
@@ -85,12 +90,19 @@ public class CardController {
         return Views.card(cardService.unblock(cardNumber));
     }
 
+    /**
+     * Decreases apply at once (200); increases go to the approval queue (202 + approval request).
+     */
     @PutMapping("/{cardNumber}/limit")
-    public Map<String, Object> limit(@PathVariable String cardNumber, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Object> limit(@PathVariable String cardNumber, @RequestBody Map<String, String> body) {
         if (!SecurityUtils.isStaff()) {
             throw new AccessDeniedException("Limit changes are done by branch staff");
         }
-        return Views.card(cardService.changeDailyLimit(cardNumber, new BigDecimal(body.get("dailyLimit"))));
+        ApprovalRequest req = accountServicingService.requestCardLimit(cardNumber, new BigDecimal(body.get("dailyLimit")));
+        if (req == null) {
+            return ResponseEntity.ok(Views.card(cardService.find(cardNumber)));
+        }
+        return ResponseEntity.accepted().body(req);
     }
 
     private Card owned(String cardNumber) {

@@ -30,6 +30,9 @@ public class ExternalPayment {
     public static final String SENT = "SENT";
     public static final String SETTLED = "SETTLED";
     public static final String RETURNED = "RETURNED";
+    /** large payment waiting for a second approver (CBS-2474); nothing debited yet */
+    public static final String HELD = "HELD";
+    public static final String REJECTED = "REJECTED";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

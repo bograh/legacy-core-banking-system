@@ -21,6 +21,11 @@
     <c:if test="${pendingApprovals gt 0}">
         <p><a href="${pageContext.request.contextPath}/teller/approvals">${pendingApprovals} request(s) awaiting approval</a></p>
     </c:if>
+    <form method="get" action="${pageContext.request.contextPath}/teller/accounts" class="box">
+        Find account <input name="q" size="14" placeholder="account number"/>
+        <input type="submit" value="Open"/>
+        <span class="hint">&nbsp; freeze, holds, closure, overdraft and cards</span>
+    </form>
 
     <div class="row">
         <div class="box col">

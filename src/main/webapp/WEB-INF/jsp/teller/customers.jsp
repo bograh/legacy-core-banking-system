@@ -24,7 +24,7 @@
                 <tr><th>Customer no.</th><th>Name</th><th>Email</th><th>Phone</th><th>Login</th><th>KYC</th></tr>
                 <c:forEach items="${customers}" var="c">
                     <tr>
-                        <td>${c.customerNumber}</td>
+                        <td><a href="${pageContext.request.contextPath}/teller/customers/${c.id}">${c.customerNumber}</a></td>
                         <td>${c.fullName}</td>
                         <td><c:out value="${c.email}"/></td>
                         <td><c:out value="${c.phone}"/></td>

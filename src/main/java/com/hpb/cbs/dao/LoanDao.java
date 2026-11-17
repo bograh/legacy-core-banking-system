@@ -13,5 +13,7 @@ public interface LoanDao extends JpaRepository<Loan, Long> {
 
     List<Loan> findByCustomerUsername(String username);
 
+    List<Loan> findByCustomerId(Long customerId);
+
     List<Loan> findByStatus(String status);
 }

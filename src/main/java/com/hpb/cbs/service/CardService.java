@@ -242,6 +242,10 @@ public class CardService {
         return cardDao.findAll();
     }
 
+    public List<Card> forAccount(Account account) {
+        return cardDao.findByAccountId(account.getId());
+    }
+
     public List<CardTransaction> recentTransactions(Card card) {
         return cardTransactionDao.findTop50ByCardIdOrderByCreatedAtDesc(card.getId());
     }

@@ -120,6 +120,7 @@ public class StandingOrderService {
                 pr.setBeneficiaryId(so.getBeneficiary().getId());
                 pr.setAmount(so.getAmount());
                 pr.setReference(so.getReference());
+                pr.setPreAuthorised(true);
                 paymentService.sendExternal(pr, "standing-order");
             }
             so.setLastRunDate(today);
