@@ -6,6 +6,9 @@ debit cards, holds, fees, interest, maker-checker approvals, AML alerts, end of 
 ledger, statements and audit.
 
 > Maintainers: Core Banking team (#cbs-dev). Architecture section last reviewed **2019**.
+>
+> Full documentation: [docs/manual](docs/manual/README.md) (architecture, business rules, data model,
+> API, screens, jobs, security, configuration, operations, development).
 
 ---
 
