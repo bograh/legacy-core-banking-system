@@ -194,4 +194,44 @@ public class TermDepositService {
     public List<TermDeposit> all() {
         return termDepositDao.findAll();
     }
+
+    // ------------------------------------------------------ customer servicing (CBS-2497)
+
+    /** what breaking the deposit today would pay out, before the request goes for approval */
+    public Map<String, BigDecimal> breakQuote(TermDeposit td) {
+        long days = daysBetween(td.getStartDate(), DateUtil.startOfDay(new Date()));
+        BigDecimal rate = td.getAnnualRate().subtract(Constants.TD_EARLY_BREAK_PENALTY_RATE).max(BigDecimal.ZERO);
+        BigDecimal interest = simpleInterest(td.getPrincipal(), rate, days);
+        Map<String, BigDecimal> m = new LinkedHashMap<String, BigDecimal>();
+        m.put("principal", td.getPrincipal());
+        m.put("rate", rate);
+        m.put("interest", interest);
+        m.put("interestAtMaturity", simpleInterest(td.getPrincipal(), td.getAnnualRate(),
+                daysBetween(td.getStartDate(), td.getMaturityDate())));
+        m.put("total", td.getPrincipal().add(interest));
+        return m;
+    }
+
+    /** what happens at maturity: renew for the same term, or pay out to the given account */
+    @Transactional
+    public TermDeposit setMaturityInstruction(String depositNumber, boolean autoRenew, String payoutAccountNumber) {
+        TermDeposit td = find(depositNumber);
+        if (!TermDeposit.STATUS_ACTIVE.equals(td.getStatus())) {
+            throw new BankingException("Term deposit " + depositNumber + " is not active");
+        }
+        if (payoutAccountNumber != null && !payoutAccountNumber.equals(td.getPayoutAccount().getAccountNumber())) {
+            Account account = accountService.getActiveAccount(payoutAccountNumber);
+            if (account.getCustomer() == null || !account.getCustomer().getId().equals(td.getCustomer().getId())) {
+                throw new BankingException("Pay out to one of the depositor's own accounts");
+            }
+            td.setPayoutAccount(account);
+        }
+        if (autoRenew && !RATE_CARD.containsKey(td.getTermMonths())) {
+            throw new BankingException("A " + td.getTermMonths() + "-month term is no longer offered for renewal");
+        }
+        td.setAutoRenew(autoRenew);
+        auditService.log("TD_INSTRUCTION", "TERM_DEPOSIT", td.getId(), td.getDepositNumber()
+                + (autoRenew ? " renew" : " pay out") + " to " + td.getPayoutAccount().getAccountNumber());
+        return termDepositDao.save(td);
+    }
 }

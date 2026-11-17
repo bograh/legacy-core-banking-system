@@ -23,6 +23,12 @@ public interface TransactionDao extends JpaRepository<AccountTransaction, Long> 
 
     List<AccountTransaction> findByAccountIdAndCreatedAtBetweenOrderByCreatedAtAsc(Long accountId, Date from, Date to);
 
+    AccountTransaction findFirstByAccountIdAndCreatedAtBeforeOrderByCreatedAtDescIdDesc(Long accountId, Date before);
+
+    List<AccountTransaction> findTop1000ByIdGreaterThanOrderByIdAsc(Long id);
+
+    AccountTransaction findTopByOrderByIdDesc();
+
     Page<AccountTransaction> findByGlPostedAtIsNullAndCreatedAtBefore(Date cutoff, Pageable pageable);
 
     long countByGlPostedAtIsNullAndCreatedAtBefore(Date cutoff);

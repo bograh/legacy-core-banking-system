@@ -32,6 +32,8 @@ public class Account implements Serializable {
     public static final String STATUS_ACTIVE = "ACTIVE";
     public static final String STATUS_FROZEN = "FROZEN";
     public static final String STATUS_CLOSED = "CLOSED";
+    /** no customer activity for 12 months (CBS-2502); reactivated through maker-checker */
+    public static final String STATUS_DORMANT = "DORMANT";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

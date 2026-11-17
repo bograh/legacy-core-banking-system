@@ -55,6 +55,21 @@ public class ApprovalService {
     private PaymentService paymentService;
 
     @Autowired
+    private TermDepositService termDepositService;
+
+    @Autowired
+    private DormancyService dormancyService;
+
+    @Autowired
+    private BulkPaymentService bulkPaymentService;
+
+    @Autowired
+    private AmlCaseService amlCaseService;
+
+    @Autowired
+    private StaffDirectory staffDirectory;
+
+    @Autowired
     private AuditService auditService;
 
     @Autowired
@@ -93,6 +108,11 @@ public class ApprovalService {
         if (req.getMakerUsername() == checker) {
             throw new BankingException("Maker cannot approve their own request");
         }
+        BigDecimal limit = staffDirectory.approvalLimit(req.getMakerUsername());
+        if (limit != null && req.getAmount() != null && req.getAmount().compareTo(limit) > 0) {
+            throw new BankingException("Request " + id + " is for " + req.getAmount() + ", above your approval limit of "
+                    + limit);
+        }
         execute(req, checker);
         req.setStatus(ApprovalRequest.APPROVED);
         req.setCheckerUsername(checker);
@@ -119,6 +139,10 @@ public class ApprovalService {
             kycService.rejected(readMap(req), comment);
         } else if (ApprovalRequest.TYPE_LARGE_PAYMENT.equals(req.getRequestType())) {
             paymentService.rejectHeld((String) readMap(req).get("paymentRef"), comment);
+        } else if (ApprovalRequest.TYPE_BULK_PAYMENT.equals(req.getRequestType())) {
+            bulkPaymentService.rejected((String) readMap(req).get("batchRef"), comment);
+        } else if (ApprovalRequest.TYPE_SAR_FILING.equals(req.getRequestType())) {
+            amlCaseService.sarRejected((String) readMap(req).get("caseRef"), comment);
         }
         auditService.log("APPROVAL_REJECTED", "APPROVAL", req.getId(), req.getRequestType() + ": " + comment);
         return approvalRequestRepository.save(req);
@@ -147,6 +171,14 @@ public class ApprovalService {
                 kycService.verified(readMap(req));
             } else if (ApprovalRequest.TYPE_LARGE_PAYMENT.equals(req.getRequestType())) {
                 paymentService.releaseHeld((String) readMap(req).get("paymentRef"));
+            } else if (ApprovalRequest.TYPE_TD_BREAK.equals(req.getRequestType())) {
+                termDepositService.breakEarly((String) readMap(req).get("depositNumber"));
+            } else if (ApprovalRequest.TYPE_REACTIVATION.equals(req.getRequestType())) {
+                dormancyService.reactivate(readMap(req));
+            } else if (ApprovalRequest.TYPE_BULK_PAYMENT.equals(req.getRequestType())) {
+                bulkPaymentService.approved((String) readMap(req).get("batchRef"));
+            } else if (ApprovalRequest.TYPE_SAR_FILING.equals(req.getRequestType())) {
+                amlCaseService.sarApproved((String) readMap(req).get("caseRef"));
             } else {
                 throw new BankingException("Unknown request type " + req.getRequestType());
             }

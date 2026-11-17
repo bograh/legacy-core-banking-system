@@ -40,6 +40,14 @@
                     </form>
                     <p class="hint">Takes effect immediately. Unfreezing needs a second approver.</p>
                 </c:if>
+                <c:if test="${account.status eq 'DORMANT'}">
+                    <form method="post" action="${base}/reactivate">
+                        ID seen <input name="idChecked" size="24" placeholder="e.g. passport P1234567" required/>
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                        <input type="submit" value="Request reactivation"/>
+                    </form>
+                    <p class="hint">Dormant: no customer activity for 12 months. The customer must show ID; a second officer approves.</p>
+                </c:if>
                 <c:if test="${account.status eq 'FROZEN'}">
                     <form method="post" action="${base}/unfreeze">
                         Reason <input name="reason" size="28" required/>
@@ -97,6 +105,27 @@
                 </c:forEach>
             </table>
             <p><a href="${ctx}/teller/approvals">Approval queue</a></p>
+        </div>
+    </c:if>
+
+    <c:if test="${not empty feeArrears}">
+        <div class="box">
+            <h3>Unpaid fees</h3>
+            <table class="grid">
+                <tr><th>Raised</th><th>Fee</th><th class="amount">Amount</th><th class="amount">Collected</th><th>Status</th><th></th></tr>
+                <c:forEach items="${feeArrears}" var="f">
+                    <tr><td><fmt:formatDate value="${f.createdAt}" pattern="dd/MM/yyyy"/></td><td><c:out value="${f.description}"/></td>
+                        <td class="amount">${f.amount}</td><td class="amount">${f.collected}</td>
+                        <td>${f.status}<c:if test="${not empty f.waivedBy}"> by ${f.waivedBy}</c:if></td>
+                        <td><c:if test="${f.status eq 'OUTSTANDING'}">
+                            <form method="post" action="${base}/arrears/${f.id}/waive" style="display:inline">
+                                <input name="reason" size="16" placeholder="reason" required/>
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                <input type="submit" value="Waive"/>
+                            </form></c:if></td></tr>
+                </c:forEach>
+            </table>
+            <p class="hint">Unpaid fees are collected automatically from money coming into the account.</p>
         </div>
     </c:if>
 

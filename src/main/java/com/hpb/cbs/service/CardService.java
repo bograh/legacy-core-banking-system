@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -147,6 +148,9 @@ public class CardService {
         if (!Card.STATUS_ACTIVE.equals(card.getStatus())) {
             code = CardAuthResponse.RESTRICTED_CARD;
             message = "Card not active";
+        } else if ("ECOM".equalsIgnoreCase(req.getChannel()) && !card.isOnlineEnabled()) {
+            code = CardAuthResponse.RESTRICTED_CARD;
+            message = "Online purchases switched off by cardholder";
         } else if (isExpired(card)) {
             code = CardAuthResponse.EXPIRED_CARD;
             message = "Expired card";
@@ -248,5 +252,85 @@ public class CardService {
 
     public List<CardTransaction> recentTransactions(Card card) {
         return cardTransactionDao.findTop50ByCardIdOrderByCreatedAtDesc(card.getId());
+    }
+
+    // ------------------------------------------------- cardholder self-service (CBS-2494)
+
+    /** temporary: the cardholder can unfreeze it again themselves */
+    @Transactional
+    public Card freezeByCardholder(String cardNumber) {
+        Card card = find(cardNumber);
+        if (!Card.STATUS_ACTIVE.equals(card.getStatus())) {
+            throw new BankingException("Only an active card can be frozen");
+        }
+        return block(cardNumber, Card.FROZEN_BY_CARDHOLDER);
+    }
+
+    @Transactional
+    public Card unfreezeByCardholder(String cardNumber) {
+        Card card = find(cardNumber);
+        if (!card.isFrozenByCardholder()) {
+            throw new BankingException("This card was blocked by the bank. Please call us to unblock it.");
+        }
+        return unblock(cardNumber);
+    }
+
+    /**
+     * Lost or stolen: the card is stopped for good and a replacement is issued on the same account
+     * with the same daily limit. The replacement arrives inactive and is activated as usual.
+     */
+    @Transactional
+    public Card reportLost(String cardNumber, String circumstances) {
+        Card card = find(cardNumber);
+        if (Card.STATUS_LOST.equals(card.getStatus())) {
+            throw new BankingException("Card already reported lost; replacement " + maskOf(card.getReplacedBy()));
+        }
+        card.setStatus(Card.STATUS_LOST);
+        card.setBlockReason(circumstances == null || circumstances.trim().isEmpty() ? "Reported lost"
+                : circumstances.length() > 100 ? circumstances.substring(0, 100) : circumstances);
+        Card replacement = issue(card.getAccount().getAccountNumber());
+        replacement.setDailyLimit(card.getDailyLimit());
+        replacement.setOnlineEnabled(card.getOnlineEnabled());
+        cardDao.save(replacement);
+        card.setReplacedBy(replacement.getCardNumber());
+        cardDao.save(card);
+        auditService.log("CARD_LOST", "CARD", card.getId(), card.getMaskedNumber() + " replaced by "
+                + replacement.getMaskedNumber());
+        return replacement;
+    }
+
+    @Transactional
+    public Card setOnlinePurchases(String cardNumber, boolean enabled) {
+        Card card = find(cardNumber);
+        card.setOnlineEnabled(enabled);
+        auditService.log("CARD_ONLINE", "CARD", card.getId(), card.getMaskedNumber() + (enabled ? " on" : " off"));
+        return cardDao.save(card);
+    }
+
+    /** shared with the card fraud team's rules; not used to decline at the moment */
+    @Transactional
+    public Card setTravelNotice(String cardNumber, LocalDate from, LocalDate to, String note) {
+        Card card = find(cardNumber);
+        if (from == null && to == null) {
+            card.setTravelFrom(null);
+            card.setTravelTo(null);
+            card.setTravelNote(null);
+        } else {
+            if (from == null || to == null || to.isBefore(from)) {
+                throw new BankingException("Enter the dates you are away");
+            }
+            if (to.isAfter(from.plusDays(90))) {
+                throw new BankingException("Travel notices can cover up to 90 days");
+            }
+            card.setTravelFrom(from);
+            card.setTravelTo(to);
+            card.setTravelNote(note == null ? null : note.length() > 100 ? note.substring(0, 100) : note);
+        }
+        auditService.log("CARD_TRAVEL", "CARD", card.getId(), card.getMaskedNumber() + " " + from + ".." + to);
+        return cardDao.save(card);
+    }
+
+    private static String maskOf(String cardNumber) {
+        return cardNumber == null || cardNumber.length() < 4 ? "" : "**** " + cardNumber.substring(cardNumber.length() - 4);
     }
 }

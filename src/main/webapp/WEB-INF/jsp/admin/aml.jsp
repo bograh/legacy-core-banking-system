@@ -9,7 +9,7 @@
 <body>
 <%@ include file="../common/header.jspf" %>
 <div class="content">
-    <h2>AML alerts</h2>
+    <h2>AML alerts <span class="hint"><a href="${pageContext.request.contextPath}/admin/aml/cases">cases</a></span></h2>
     <%@ include file="../common/messages.jspf" %>
     <div class="box">
         <table class="grid">
@@ -25,7 +25,12 @@
                                 <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
                                 <input type="submit" value="Save"/>
                             </form>
+                            <form method="post" action="${pageContext.request.contextPath}/admin/aml/${a.id}/escalate" style="display:inline">
+                                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                                <input type="submit" value="Open case"/>
+                            </form>
                         </c:if>
+                        <c:if test="${not empty a.caseId}"><a href="${pageContext.request.contextPath}/admin/aml/cases/${a.caseId}">case</a></c:if>
                     </td>
                 </tr>
             </c:forEach>

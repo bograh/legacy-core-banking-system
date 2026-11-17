@@ -8,9 +8,11 @@ import com.hpb.cbs.entity.Loan;
 import com.hpb.cbs.entity.LoanProduct;
 import com.hpb.cbs.service.AccountService;
 import com.hpb.cbs.service.ApprovalService;
+import com.hpb.cbs.service.LoanPayoffService;
 import com.hpb.cbs.service.LoanService;
 import com.hpb.cbs.utils.SecurityUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,9 +21,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,6 +43,9 @@ public class LoanController {
 
     @Autowired
     private ApprovalService approvalService;
+
+    @Autowired
+    private LoanPayoffService loanPayoffService;
 
     @GetMapping("/products")
     public List<LoanProduct> products() {
@@ -97,5 +104,30 @@ public class LoanController {
         }
         loan = loanService.repay(loanNumber, new BigDecimal(body.get("amount")), from);
         return Views.loan(loan);
+    }
+
+    /** GET /api/loans/{loanNumber}/payoff-quote?date=2026-12-01 (default today) - CBS-2497 */
+    @GetMapping("/{loanNumber}/payoff-quote")
+    public Map<String, Object> payoffQuote(@PathVariable String loanNumber,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        Loan loan = loanService.findLoan(loanNumber);
+        if (!SecurityUtils.canActFor(loan.getCustomer())) {
+            throw new AccessDeniedException("Not your loan");
+        }
+        return loanPayoffService.quote(loan, date == null ? LocalDate.now() : date);
+    }
+
+    /** body: optional fromAccount. Pays the loan off today at the quoted amount. */
+    @PostMapping("/{loanNumber}/payoff")
+    public Map<String, Object> payoff(@PathVariable String loanNumber, @RequestBody(required = false) Map<String, String> body) {
+        Loan loan = loanService.findLoan(loanNumber);
+        if (!SecurityUtils.canActFor(loan.getCustomer())) {
+            throw new AccessDeniedException("Not your loan");
+        }
+        String from = body == null ? null : body.get("fromAccount");
+        if (from != null && !accountService.canAccess(accountService.findAccount(from))) {
+            throw new AccessDeniedException("Not your account");
+        }
+        return loanPayoffService.payOff(loanNumber, from);
     }
 }

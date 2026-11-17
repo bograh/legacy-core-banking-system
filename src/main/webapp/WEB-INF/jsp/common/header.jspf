@@ -4,10 +4,23 @@
     <span class="bank"><c:out value="${empty bankName ? 'Harbor Point Bank' : bankName}"/></span> &nbsp;|&nbsp; Core Banking
     <span style="float:right">
         <a href="${pageContext.request.contextPath}/dashboard">Dashboard</a>
+        <% if (request.isUserInRole("CUSTOMER")) { %>
+            <a href="${pageContext.request.contextPath}/payments">Payments</a>
+            <a href="${pageContext.request.contextPath}/payees">Payees</a>
+            <a href="${pageContext.request.contextPath}/standing-orders">Standing orders</a>
+            <a href="${pageContext.request.contextPath}/cards">Cards</a>
+            <a href="${pageContext.request.contextPath}/loans">Loans</a>
+            <a href="${pageContext.request.contextPath}/deposits">Deposits</a>
+            <a href="${pageContext.request.contextPath}/bulk-payments">Bulk</a>
+            <a href="${pageContext.request.contextPath}/messages">Messages</a>
+        <% } %>
         <% if (request.isUserInRole("TELLER") || request.isUserInRole("ADMIN")) { %>
             <a href="${pageContext.request.contextPath}/teller">Teller</a>
             <a href="${pageContext.request.contextPath}/teller/customers">Customers</a>
             <a href="${pageContext.request.contextPath}/teller/approvals">Approvals</a>
+            <a href="${pageContext.request.contextPath}/teller/loans">Loans</a>
+            <a href="${pageContext.request.contextPath}/teller/cheques">Cheques</a>
+            <a href="${pageContext.request.contextPath}/bulk-payments">Bulk</a>
             <a href="${pageContext.request.contextPath}/teller/till">Till</a>
         <% } %>
         <% if (request.isUserInRole("ADMIN")) { %>
@@ -15,6 +28,8 @@
             <a href="${pageContext.request.contextPath}/admin/aml">AML</a>
             <a href="${pageContext.request.contextPath}/admin/eod">EOD</a>
             <a href="${pageContext.request.contextPath}/admin/recon">Recon</a>
+            <a href="${pageContext.request.contextPath}/admin/staff">Staff</a>
+            <a href="${pageContext.request.contextPath}/admin/reports">Reports</a>
         <% } %>
         <a href="${pageContext.request.contextPath}/h2-console" target="_blank">DB</a>
         <form action="${pageContext.request.contextPath}/logout" method="post" style="display:inline">

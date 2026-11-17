@@ -16,6 +16,7 @@ import com.hpb.cbs.exception.InsufficientFundsException;
 import com.hpb.cbs.repository.BeneficiaryRepository;
 import com.hpb.cbs.repository.ExternalPaymentRepository;
 import com.hpb.cbs.util.Constants;
+import com.hpb.cbs.util.DateUtil;
 import com.hpb.cbs.util.LedgerUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -94,6 +95,7 @@ public class PaymentService {
         b.setAccountNumber(req.getAccountNumber().trim());
         b.setAccountName(req.getAccountName());
         b.setCreatedAt(new Date());
+        b.setActiveFrom(new Date(b.getCreatedAt().getTime() + Constants.PAYEE_COOLING_OFF_HOURS * 3600 * 1000L));
         b = beneficiaryRepository.save(b);
         auditService.log("BENEFICIARY_ADDED", "CUSTOMER", customer.getId(), b.getBankCode() + "/" + b.getAccountNumber());
         return b;
@@ -149,6 +151,7 @@ public class PaymentService {
         }
         BigDecimal amount = req.getAmount().setScale(2, RoundingMode.HALF_UP);
         BigDecimal fee = Constants.EXTERNAL_PAYMENT_FEE;
+        checkCoolingOff(b, amount);
         if (!req.isPreAuthorised() && approvalService.requiresApproval(amount)) {
             return holdForApproval(req, from, b, amount, fee, initiatedBy);
         }
@@ -320,5 +323,82 @@ public class PaymentService {
             throw new BankingException("Payment not found: " + paymentRef);
         }
         return p;
+    }
+
+    // ------------------------------------------------------------ payee changes (CBS-2491)
+
+    /**
+     * Customers can correct a payee's details instead of deleting and re-adding it, which also keeps
+     * any standing orders pointing at it.
+     */
+    @Transactional
+    public Beneficiary updateBeneficiary(Beneficiary b, BeneficiaryRequest req) {
+        String bankCode = StringUtils.isBlank(req.getBankCode()) ? b.getBankCode() : req.getBankCode().trim();
+        String accountNumber = StringUtils.isBlank(req.getAccountNumber()) ? b.getAccountNumber()
+                : req.getAccountNumber().trim();
+        if (!isValidRoutingNumber(bankCode)) {
+            throw new BankingException("Invalid bank routing number");
+        }
+        if (HPB_ROUTING.equals(bankCode)) {
+            throw new BankingException("Use an internal transfer for HPB accounts");
+        }
+        if (accountNumber.length() > 34) {
+            throw new BankingException("Invalid beneficiary account number");
+        }
+        String before = b.getBankCode() + "/" + b.getAccountNumber();
+        if (req.getNickname() != null) {
+            b.setNickname(req.getNickname());
+        }
+        if (StringUtils.isNotBlank(req.getAccountName())) {
+            b.setAccountName(req.getAccountName());
+        }
+        b.setBankCode(bankCode);
+        b.setAccountNumber(accountNumber);
+        b.setUpdatedAt(new Date());
+        b = beneficiaryRepository.save(b);
+        auditService.log("BENEFICIARY_UPDATED", "CUSTOMER", b.getCustomer().getId(),
+                before + " -> " + b.getBankCode() + "/" + b.getAccountNumber());
+        return b;
+    }
+
+    private void checkCoolingOff(Beneficiary b, BigDecimal amount) {
+        if (b.isCoolingOff() && amount.compareTo(Constants.NEW_PAYEE_LIMIT) > 0) {
+            throw new BankingException("New payee: payments over " + Constants.NEW_PAYEE_LIMIT
+                    + " are available from " + DateUtil.formatDateTime(b.getActiveFrom()));
+        }
+    }
+
+    // ------------------------------------------------------- bulk payments (CBS-2511)
+
+    /**
+     * One line of an approved bulk file, to a payee that need not be saved as a beneficiary. The batch
+     * was approved as a whole, so the line itself is not held for approval.
+     */
+    @Transactional
+    public ExternalPayment sendBulkLine(String fromAccount, String bankCode, String accountNumber, String name,
+                                        BigDecimal amount, String reference, String requestId, String initiatedBy) {
+        Account from = accountService.getActiveAccount(fromAccount);
+        BigDecimal fee = Constants.BULK_PAYMENT_FEE;
+        if (accountService.getSpendingPower(from).compareTo(amount.add(fee)) < 0) {
+            throw new InsufficientFundsException(from.getAccountNumber());
+        }
+        Date now = new Date();
+        LocalDate valueDate = calendar.paymentValueDate(now);
+        debit(from, amount, fee, describe(name, bankCode, accountNumber, reference), valueDate);
+        ExternalPayment p = new ExternalPayment();
+        p.setPaymentRef("EXP" + LedgerUtil.randomDigits(12));
+        p.setRequestId(requestId);
+        p.setFromAccount(from);
+        p.setBankCode(bankCode);
+        p.setBeneficiaryAccount(accountNumber);
+        p.setBeneficiaryName(name);
+        p.setAmount(amount);
+        p.setFee(fee);
+        p.setReference(reference);
+        p.setStatus(ExternalPayment.PENDING);
+        p.setCreatedBy(initiatedBy);
+        p.setCreatedAt(now);
+        p.setValueDate(valueDate);
+        return paymentRepository.save(p);
     }
 }

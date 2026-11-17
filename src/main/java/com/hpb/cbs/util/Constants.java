@@ -21,6 +21,10 @@ public class Constants {
     public static final BigDecimal TD_MINIMUM = new BigDecimal("1000.00");
     public static final BigDecimal TD_EARLY_BREAK_PENALTY_RATE = new BigDecimal("0.0100");
 
+    // loans: early payoff (CBS-2497). Fee on the principal repaid early, waived in the last 3 months
+    public static final BigDecimal LOAN_EARLY_REPAYMENT_FEE_RATE = new BigDecimal("0.0100");
+    public static final int LOAN_EARLY_REPAYMENT_FEE_FREE_MONTHS = 3;
+
     // maker-checker (IA-2021-07)
     public static final BigDecimal APPROVAL_THRESHOLD = new BigDecimal("5000.00");
 
@@ -29,6 +33,14 @@ public class Constants {
 
     // payments
     public static final BigDecimal EXTERNAL_PAYMENT_FEE = new BigDecimal("1.50");
+
+    // new payees (CBS-2491, FR-2026-15): small payments only for the first 24 hours
+    public static final int PAYEE_COOLING_OFF_HOURS = 24;
+    public static final BigDecimal NEW_PAYEE_LIMIT = new BigDecimal("500.00");
+
+    // bulk payments (CBS-2511)
+    public static final BigDecimal BULK_PAYMENT_FEE = new BigDecimal("0.50");
+    public static final int BULK_MAX_LINES = 500;
 
     public static final String CHANNEL_BRANCH = "BRANCH";
     public static final String CHANNEL_API = "API";

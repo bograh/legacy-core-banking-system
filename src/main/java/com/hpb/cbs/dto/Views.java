@@ -106,6 +106,10 @@ public final class Views {
         m.put("status", c.getStatus());
         m.put("blockReason", c.getBlockReason());
         m.put("dailyLimit", c.getDailyLimit());
+        m.put("onlineEnabled", c.isOnlineEnabled());
+        m.put("travelFrom", c.getTravelFrom());
+        m.put("travelTo", c.getTravelTo());
+        m.put("replacedBy", c.getReplacedBy() == null ? null : "**** " + c.getReplacedBy().substring(c.getReplacedBy().length() - 4));
         return m;
     }
 
@@ -132,6 +136,8 @@ public final class Views {
         m.put("bankCode", b.getBankCode());
         m.put("accountNumber", b.getAccountNumber());
         m.put("accountName", b.getAccountName());
+        m.put("activeFrom", DateUtil.formatDateTime(b.getActiveFrom()));
+        m.put("coolingOff", b.isCoolingOff());
         return m;
     }
 

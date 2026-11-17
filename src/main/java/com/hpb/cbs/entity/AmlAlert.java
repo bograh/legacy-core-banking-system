@@ -43,6 +43,9 @@ public class AmlAlert {
 
     private LocalDateTime reviewedAt;
 
+    /** case the alert was escalated to (CBS-2515) */
+    private Long caseId;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getAccountNumber() { return accountNumber; }
@@ -61,4 +64,6 @@ public class AmlAlert {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getReviewedAt() { return reviewedAt; }
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
+    public Long getCaseId() { return caseId; }
+    public void setCaseId(Long caseId) { this.caseId = caseId; }
 }

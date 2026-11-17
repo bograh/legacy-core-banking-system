@@ -44,6 +44,13 @@ public class Beneficiary {
     @Temporal(TemporalType.TIMESTAMP)
     private Date createdAt;
 
+    /** new payees can only receive small payments until this time (CBS-2491) */
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date activeFrom;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date updatedAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Customer getCustomer() { return customer; }
@@ -58,4 +65,12 @@ public class Beneficiary {
     public void setAccountName(String accountName) { this.accountName = accountName; }
     public Date getCreatedAt() { return createdAt; }
     public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
+    public Date getActiveFrom() { return activeFrom; }
+    public void setActiveFrom(Date activeFrom) { this.activeFrom = activeFrom; }
+    public Date getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Date updatedAt) { this.updatedAt = updatedAt; }
+
+    public boolean isCoolingOff() {
+        return activeFrom != null && activeFrom.after(new Date());
+    }
 }

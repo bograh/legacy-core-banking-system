@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.10.0 (unreleased)
+- Online banking: payees (edit in place; 24-hour limit of 500.00 for new payees), payments, standing
+  orders (change, pause, resume) (CBS-2491, FR-2026-15).
+- Card self-service: freeze, lost/stolen with replacement, online purchases on/off, travel notice;
+  statement downloads (CSV, printable) (CBS-2494).
+- Loans: repayments preview, online application, early payoff quote and payoff; teller loan screens.
+  Term deposits: open online, maturity instruction, early break through approval (CBS-2497).
+- Fee arrears instead of forced overdrafts; dormant accounts and reactivation (CBS-2502, CMP-2026-11).
+- Cheque deposits with clearing holds and returns (CBS-2506).
+- Bulk and payroll payments (CBS-2511).
+- AML case management and SAR approval; customer alerts and inbox (CBS-2515, CMP-2026-14).
+- Staff user administration, lockout, approval limits by role and user (CBS-2519, IA-2026-04).
+- Finance and risk reports with CSV export (CBS-2523).
+
 ## 4.9.0 (2026-11-09)
 - Account servicing screen: freeze, unfreeze and closure, overdraft requests, holds and cards per
   account. Unfreeze, closure and legal hold release go through maker-checker (CBS-2463, BO-2026-31).
