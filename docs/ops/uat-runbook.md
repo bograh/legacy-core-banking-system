@@ -93,6 +93,19 @@ BO-UAT-24, fraud FR-UAT-03.
   normally does that in December.
 - **Reconciliation** has no history: it was never scheduled in UAT. Run it from Admin > Recon.
 
+### Release 4.10 (SIT)
+
+4.10.0-SNAPSHOT is in SIT, not UAT, but `main` carries it, so a local UAT or MySQL database needs the
+4.10 schema (CR-2026-131, additive: new tables and nullable columns) before the app will start:
+- a rebuilt database (`ops/uat/refresh-uat-db.sh`, `ops/mysql/load-mysql.sh`) already has it;
+- an existing one: `db/uat/upgrade-4.10.sql` (H2, app stopped) or
+  `docker exec -i cbs-mysql mysql -ucbs -pcbs cbs < db/mysql/upgrade-4.10.sql`.
+
+Staff users `sowusu`, `nadjei`, `lbaptiste`, `cfrimpong` (password `Welcome2026`) are loaded with it.
+The volume data has no 4.10 activity. The nightly dormancy job flags accounts with no customer
+activity for 12 months as DORMANT; on the volume dataset that is about 1,000 accounts the first
+night. Set `cbs.dormancy.flag-accounts=false` if a test needs them active.
+
 ## Rules of engagement
 
 1. **Look before you touch.** Run read-only queries first. Write down what you expect to change

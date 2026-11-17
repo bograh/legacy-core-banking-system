@@ -38,4 +38,18 @@ L1 support and have not been confirmed by engineering.
 | [CBS-2483](CBS-2483.md) | Large online payment went through without approval | 2026-11-13 | P1 |
 | [CBS-2488](CBS-2488.md) | Legal hold released without a second approver | 2026-11-16 | P1 |
 
+## Raised in SIT (release 4.10.0-SNAPSHOT)
+
+4.10 has been in system integration testing since 2026-11-14 (SIT build of 2026-11-13). It is not
+in UAT yet. Exported from the `CBS-SIT` queue on 2026-11-17.
+
+| Ticket | Title | Reported | Priority |
+|---|---|---|---|
+| [CBS-2527](CBS-2527.md) | Payment to a changed payee went through on the same day | 2026-11-16 | P1 |
+| [CBS-2530](CBS-2530.md) | Downloaded statements don't add up | 2026-11-16 | P2 |
+| [CBS-2534](CBS-2534.md) | Loan payoff quotes higher than the lending calculator | 2026-11-17 | P3 |
+| [CBS-2538](CBS-2538.md) | Cheque returned after the customer had spent the money | 2026-11-17 | P2 |
+| [CBS-2541](CBS-2541.md) | Some employees paid twice from a payroll file | 2026-11-17 | P1 |
+| [CBS-2545](CBS-2545.md) | Approval limits not applied as configured | 2026-11-17 | P1 |
+
 Use [../rca-template.md](../rca-template.md) when you close one out.
