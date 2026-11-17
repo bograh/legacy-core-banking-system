@@ -80,6 +80,15 @@ fields, exactly like production:
   tills from earlier days were never closed.
 - **Reversals** since go-live: `ACCT_TXN.REVERSAL_OF_ID` / `REVERSED_BY_ID`, with the matching
   `REVERSAL` approval requests.
+
+### Release 4.9 (in business testing)
+
+UAT has been running **4.9.0** since 2026-11-10 for business testing; production is still on 4.8
+until the go-live planned for 2026-11-30. 4.9 needs no schema change (CR not required), so the
+dataset is the same. The volume data has no 4.9 activity. The new approval types (`KYC_VERIFICATION`,
+`ACCOUNT_UNFREEZE`, `ACCOUNT_CLOSURE`, `HOLD_RELEASE`, `LARGE_PAYMENT`, `CARD_LIMIT`) only appear once
+testers use them, and so do `HELD` / `REJECTED` external payments. Test scripts: Branch Ops BO-UAT-11 to
+BO-UAT-24, fraud FR-UAT-03.
 - **Bank holidays** for 2025 and 2026 are loaded (`BANK_HOLIDAY`). 2027 is not loaded yet; Operations
   normally does that in December.
 - **Reconciliation** has no history: it was never scheduled in UAT. Run it from Admin > Recon.

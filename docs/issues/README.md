@@ -27,4 +27,15 @@ L1 support and have not been confirmed by engineering.
 | [CBS-2452](CBS-2452.md) | Deposit correction taken out of the account twice | 2026-11-06 | P1 |
 | [CBS-2458](CBS-2458.md) | Reconciliation flags accounts after corrections | 2026-11-13 | P3 |
 
+## Raised in UAT (release 4.9.0)
+
+4.9.0 has been in UAT for business testing since 2026-11-10 (production go-live planned for
+2026-11-30). Exported from the `CBS-UAT` queue on 2026-11-17.
+
+| Ticket | Title | Reported | Priority |
+|---|---|---|---|
+| [CBS-2479](CBS-2479.md) | Closed account showing a negative balance | 2026-11-12 | P2 |
+| [CBS-2483](CBS-2483.md) | Large online payment went through without approval | 2026-11-13 | P1 |
+| [CBS-2488](CBS-2488.md) | Legal hold released without a second approver | 2026-11-16 | P1 |
+
 Use [../rca-template.md](../rca-template.md) when you close one out.
